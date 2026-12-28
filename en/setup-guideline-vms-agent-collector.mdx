@@ -7,7 +7,7 @@ description: 'Install, verify, and manage the VMS agent collector on Linux and W
   <div style={{ width: '75%', height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-light) 50%, var(--accent-dark) 100%)' }} />
 </div>
 
-The VMS agent collector runs on the host under monitoring. It sends metrics, check results, and logs to VMS Master over HTTPS.
+The VMS agent collector runs on the monitored host. It sends metrics, check results, and logs to the configured Metrics Ingress URL.
 
 ## Agent deployment model
 
@@ -20,7 +20,7 @@ The VMS agent collector runs on the host under monitoring. It sends metrics, che
 | Item | Requirement |
 |---|---|
 | Operating system | **Linux** or **Windows** |
-| Connectivity | Allow outbound HTTPS to `INGRESS_URL` |
+| Connectivity | Allow outbound access to the host and port in `INGRESS_URL`. Use HTTPS when the environment provides Metrics Ingress over TLS. |
 
 ---
 
@@ -65,7 +65,7 @@ The VMS agent collector runs on the host under monitoring. It sends metrics, che
   </Step>
 </Steps>
 
-After installation, confirm that the agent appears in **Agent Config (FLEET)** in VMS Dashboard (`https://<VMS_MASTER_IP>/dashboards/agent-config`).
+After installation, open `/dashboards/agent-config` in VMS Dashboard and confirm that the agent appears in the **Fleet** list.
 
 ![Agent online in the FLEET panel on the Dashboard](/images/agent-install/09-agent-online.png)
 

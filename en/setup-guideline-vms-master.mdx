@@ -38,70 +38,51 @@ The diagram shows the VMS Master components in a K3s cluster on Linux.
 |---|---|
 | Operating system | **Linux**. Ubuntu 22.04 LTS or RHEL 9+ is recommended |
 | Kubernetes cluster | K3s or Kubernetes with a default StorageClass |
-| Domain names | Point them to the K3s host, such as `vms.verolabs.co` and `ingest.vms.verolabs.co` |
+| Service URLs | Use the Dashboard and Metrics Ingress URLs for the deployed environment. For HTTPS access, configure the domain and TLS at the proxy or load balancer. |
 | GitOps repository | Clone `vms-gitops` to the deployment host |
 
 ---
 
 ## Deployment procedure
 
-Deploy VMS Master with **Kustomize**. Apply the entire configuration in one command or use the individual steps below.
+Run the following command from the GitOps repository root to apply the complete configuration with **Kustomize**.
+
+```bash
+kubectl apply -k .
+```
 
 <Steps>
-  <Step title="1. Create the namespace and bootstrap Secrets">
-    - Create the `vms` namespace and apply the bootstrap configuration to generate self-signed TLS certificates, InfluxDB tokens, and service keys.
-      ```bash
-      kubectl apply -f namespace.yaml
-      kubectl apply -k bootstrap
-      ```
-    - Check the bootstrap job and the generated Secrets.
+  <Step title="1. Check the bootstrap job and Secrets">
+    - After deployment, check the job that issues the InfluxDB token and API keys in the `vms` namespace.
       ```bash
       kubectl get job vms-bootstrap -n vms
-      kubectl get secrets -n vms
+      kubectl get secret influxdb3-secret vms-ingest-svc-key vms-fleet-keys -n vms
       ```
-    - Verify that `vms-bootstrap` shows `Completed` and that `vms-metrics-ingress-secret` and `influxdb3-secret` exist.
+    - Verify that `vms-bootstrap` completes. If Kubernetes has already removed the job, check for the Secrets listed above to confirm bootstrap succeeded.
   </Step>
 
-  <Step title="2. Deploy PostgreSQL and InfluxDB 3">
-    - Deploy PostgreSQL and InfluxDB 3. The cluster runs the database initialization job (`influxdb3-create-db`) and the schema load job (`vms-pg-schema-load`).
+  <Step title="2. Check the data layer">
+    - Check the PostgreSQL and InfluxDB 3 Deployments and their initialization jobs.
       ```bash
-      kubectl apply -k infra
+      kubectl get deployment service-postgres influxdb3 -n vms
+      kubectl get job vms-pg-schema-load influxdb3-create-db -n vms
       ```
-    - Check the data pods and initialization jobs.
-      ```bash
-      kubectl get pods -n vms -l app.kubernetes.io/part-of=vms-data-plane
-      kubectl get jobs -n vms -l app=vms-pg-schema-load
-      kubectl get jobs -n vms -l app=influxdb3-create-db
-      ```
-    - Verify that `postgres-internal` and `influxdb3` pods show `Running` (1/1) and that the initialization jobs show `Completed`.
+    - Verify that both deployments show `1/1` in the `READY` column and any remaining initialization jobs have completed. Use `/readyz` in the next step to verify database connectivity after Kubernetes removes completed jobs.
   </Step>
 
-  <Step title="3. Deploy core services and Ingress">
-    - Deploy Ingress, Dashboard, Checker, Synthetic, and Alert. Startup applies the required schema migrations.
+  <Step title="3. Check Metrics Ingress">
+    - Set `INGRESS_BASE_URL` to the Metrics Ingress base URL for your deployment, then check service health.
       ```bash
-      kubectl apply -k services/metrics-ingress
-      kubectl apply -k services/dashboard
-      kubectl apply -k services/checker-svc
-      kubectl apply -k services/synthetic-svc
-      kubectl apply -k services/alert-agent
+      kubectl rollout status deployment/vms-metrics-ingress -n vms --timeout=120s
+      curl -fsS "${INGRESS_BASE_URL:?Set the Metrics Ingress base URL}/healthz"
+      curl -fsS "${INGRESS_BASE_URL:?Set the Metrics Ingress base URL}/readyz"
       ```
-      *To deploy the complete stack, run `kubectl apply -k .` from the repository root.*
-    - Verify that the pods are ready and test the Ingress HTTPS health endpoint.
-      ```bash
-      kubectl wait --for=condition=Ready pod -l app=vms-metrics-ingress -n vms --timeout=120s
-      curl -k https://ingest.vms.verolabs.co/healthz
-      ```
-    - Confirm that service pods show `Running` and curl returns HTTP `200 OK` with `{"status":"healthy"}`.
+    - `/healthz` returns HTTP `200` with `{"status":"ok"}` while the process is serving. `/readyz` also checks PostgreSQL and InfluxDB and returns HTTP `200` when both are ready or `503` if a check fails.
   </Step>
 
-  <Step title="4. Retrieve the agent ingest API key">
-    - Retrieve the API key generated at bootstrap for configuring agents.
-      ```bash
-      kubectl get secret vms-ingest-svc-key -n vms -o jsonpath='{.data.apikey}' | base64 -d
-      ```
-      *To issue a separate key for a site or agent, configure and run `services/metrics-ingress/create-key-job.yaml`.*
-    - Verify that the command returns a key value.
-    - The key uses the prefix `vms_agent_...`. Store the value in a secret manager for agent configuration.
+  <Step title="4. Prepare agent installation">
+    - Use the collector key from the `vms-fleet-keys` Secret when preparing the installer. Reserve `vms-ingest-svc-key` for internal services.
+    - Follow the [agent collector guide](/en/setup-guideline-vms-agent-collector) and confirm that the agent appears in VMS Dashboard.
   </Step>
 </Steps>
 
@@ -111,7 +92,7 @@ Deploy VMS Master with **Kustomize**. Apply the entire configuration in one comm
 
 ### Successful deployment
 - Pods in the `vms` namespace are `Running` or `Completed`.
-- Ingress is reachable over HTTPS with a valid TLS certificate.
+- Metrics Ingress returns HTTP `200` at `/readyz` from the network that accesses the service. For HTTPS, perform the check with the client's normal TLS verification settings.
 - Operators can sign in to VMS Dashboard and view the agent configurations.
 
 ### Troubleshooting deployment failures
@@ -120,4 +101,4 @@ Deploy VMS Master with **Kustomize**. Apply the entire configuration in one comm
 - **Pod is in `CrashLoopBackOff`**. Check environment variables, access to Secrets, and database connectivity.
   - View logs from the previous run with `kubectl logs <pod-name> -n vms --previous`.
 - **Ingress returns `401 Unauthorized`**. Verify that the agent API key is valid and registered.
-  - Check the Ingress environment configuration and rerun the key generation job if required.
+  - Check the key configuration and validity before issuing a replacement.

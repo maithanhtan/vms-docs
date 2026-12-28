@@ -7,7 +7,7 @@ description: 'Cài đặt, kiểm tra và quản lý agent thu thập trên Linu
   <div style={{ width: '75%', height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-light) 50%, var(--accent-dark) 100%)' }} />
 </div>
 
-Agent thu thập VMS chạy trên máy chủ cần giám sát. Agent gửi chỉ số, kết quả kiểm tra và nhật ký về VMS Master qua HTTPS.
+Agent thu thập VMS chạy trên máy chủ cần giám sát. Agent gửi chỉ số, kết quả kiểm tra và nhật ký đến Metrics Ingress theo địa chỉ đã cấu hình.
 
 ## Mô hình triển khai agent
 
@@ -20,7 +20,7 @@ Agent thu thập VMS chạy trên máy chủ cần giám sát. Agent gửi chỉ
 | Hạng mục | Yêu cầu |
 |---|---|
 | Hệ điều hành | **Linux** hoặc **Windows** |
-| Kết nối | Cho phép kết nối HTTPS đi đến `INGRESS_URL` |
+| Kết nối | Cho phép kết nối đi đến máy chủ và cổng trong `INGRESS_URL`. Dùng HTTPS khi môi trường cung cấp điểm cuối Metrics Ingress qua TLS. |
 
 ---
 
@@ -64,7 +64,7 @@ Agent thu thập VMS chạy trên máy chủ cần giám sát. Agent gửi chỉ
   </Step>
 </Steps>
 
-Sau khi cài đặt, xác nhận agent xuất hiện trong **Agent Config (FLEET)** trên VMS Dashboard (`https://<VMS_MASTER_IP>/dashboards/agent-config`).
+Sau khi cài đặt, mở `/dashboards/agent-config` trên VMS Dashboard và xác nhận agent xuất hiện trong danh sách **Fleet**.
 
 ![Agent đang kết nối trong danh sách FLEET](/images/agent-install/09-agent-online.png)
 

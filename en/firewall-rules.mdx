@@ -13,12 +13,12 @@ Configure firewall rules for the traffic directions and ports listed below so ag
 
 | Source | Destination | Ports | Purpose |
 |---|---|---|---|
-| Agent host | VMS server | `31082, 443, 31080, 31081` | Send metrics and logs, and retrieve agent configuration |
+| Agent host | Metrics Ingress | `31081` for NodePort, or the configured HTTPS port | Send metrics and logs, and retrieve probe configuration |
 | VMS server | Internet | `80, 443` | Install Kubernetes or K3s and pull container images from GitLab Container Registry |
-| Jump host or VPN | VMS server | `31082, 443, 31080, 31081, 22, 16443, 6443` | Administer and deploy VMS |
+| Administration network | VMS Dashboard | `31080` for NodePort, or the configured HTTPS port | Access the dashboard for operations and administration |
 
 <Info>
-This deployment uses port **31082** in place of the default HTTP port 80.
+The GitOps NodePort services listed above use HTTP. With an HTTPS proxy, allow traffic to the port clients actually use.
 </Info>
 
 ## Verify connectivity
@@ -26,11 +26,12 @@ This deployment uses port **31082** in place of the default HTTP port 80.
 If an agent disconnects, times out, or reports a TLS handshake error, check connectivity from both ends.
 
 ### 1. Check connectivity from the agent host
-Use curl or Telnet to test connectivity to Ingress. The `-k` option in the example bypasses TLS certificate verification.
+Set `INGRESS_BASE_URL` to the Metrics Ingress base URL used by the agent. Run the check from the agent host.
 ```bash
-# Test connection to the Ingress HTTPS API
-curl -k https://ingest.vms.verolabs.co/healthz
+curl -fsS "${INGRESS_BASE_URL:?Set the Metrics Ingress base URL}/healthz"
 ```
+
+Expect HTTP `200` with `{"status":"ok"}`.
 
 ### 2. Check the VMS Master host
 Confirm that the NodePorts or Ingress Controller ports match the firewall rules.

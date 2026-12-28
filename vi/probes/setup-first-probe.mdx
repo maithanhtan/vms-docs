@@ -13,11 +13,11 @@ Trong VMS Dashboard, có thể kiểm tra trạng thái agent và quản lý c�
 
 ## Tạo probe
 
-Thêm hoặc cập nhật probe trong VMS Dashboard. Agent tải cấu hình mới theo chu kỳ đồng bộ.
+Trong VMS Dashboard, mở `/dashboards/agent-config`, chọn agent trong danh sách **Fleet** và chỉnh cấu hình trong **Probe JSON**. Agent tải cấu hình mới theo chu kỳ đồng bộ.
 
 <Steps>
   <Step title="Xác định đối tượng giám sát">
-    Chọn máy chủ, dịch vụ hoặc điểm cuối cần kiểm tra. Ví dụ này dùng điểm cuối HTTP `https://api.verolabs.co/health`.
+    Chọn máy chủ, dịch vụ hoặc điểm cuối cần kiểm tra. Để kiểm tra kết nối từ agent đến Metrics Ingress, dùng đường dẫn `/healthz` trên URL Metrics Ingress mà agent đang sử dụng.
   </Step>
   <Step title="Chọn loại probe">
     Chọn loại probe theo đối tượng và dữ liệu cần thu thập.
@@ -25,40 +25,41 @@ Thêm hoặc cập nhật probe trong VMS Dashboard. Agent tải cấu hình m�
     - Dùng `http_check` để kiểm tra điểm cuối HTTP hoặc HTTPS.
     - Dùng `check_port` để kiểm tra khả năng kết nối cổng TCP, chẳng hạn cổng SSH 22 hoặc cổng cơ sở dữ liệu.
   </Step>
-  <Step title="Khai báo cấu hình JSON hoặc YAML">
-    Khai báo mã định danh `code`, tên hiển thị `name`, chu kỳ chạy `intervalSeconds` và khối `config` dành riêng cho loại probe.
+  <Step title="Khai báo mảng JSON">
+    **Probe JSON** nhận một mảng chứa toàn bộ probe của agent. Thêm mục mới vào mảng hiện có để giữ các probe đang chạy. Mỗi probe có mã định danh `code`, tên hiển thị `name`, chu kỳ chạy `intervalSeconds` và khối `config`.
     
-    Ví dụ cấu hình kiểm tra HTTP.
+    Ví dụ mảng cho agent mới. Thay `https://ingress.example.com/healthz` bằng URL `/healthz` của Metrics Ingress trong môi trường của bạn.
     ```json
-    {
-      "code": "api-health-check",
-      "name": "HTTP check API Vero",
-      "type": "http_check",
-      "intervalSeconds": 60,
-      "timeoutMs": 5000,
-      "enabled": true,
-      "config": {
-        "url": "https://api.verolabs.co/health",
-        "method": "GET",
-        "expectedStatus": [200]
+    [
+      {
+        "code": "metrics-ingress-health",
+        "name": "Metrics Ingress health",
+        "type": "http_check",
+        "intervalSeconds": 60,
+        "timeoutMs": 5000,
+        "enabled": true,
+        "config": {
+          "url": "https://ingress.example.com/healthz",
+          "method": "GET",
+          "expectedStatus": [200]
+        }
       }
-    }
+    ]
     ```
   </Step>
   <Step title="Lưu và đồng bộ cấu hình">
-    - Trong VMS Dashboard, chọn **Save / Apply** để lưu cấu hình cho agent.
-    - Agent tải cấu hình theo chu kỳ `VMS_CONFIG_REFRESH_SECONDS`, thường từ 30 đến 60 giây, ngay khi dịch vụ đang chạy.
+    - Chọn **Save** trong **Probe JSON** và ghi lại phiên bản cấu hình hiển thị sau khi lưu.
+    - Agent tải cấu hình ở lần đồng bộ tiếp theo. `VMS_CONFIG_REFRESH_SECONDS` mặc định là 45 giây và có thể thay đổi theo môi trường.
   </Step>
 </Steps>
 
 ## Xác minh kết quả kiểm tra
 
-### 1. Xem trạng thái trong VMS Dashboard
-- **Đạt**. Probe trả về kết quả hợp lệ và mọi điều kiện kiểm tra đều đạt. Dashboard hiển thị chỉ báo màu xanh (`Green`).
-- **Không đạt**. Probe không kết nối được hoặc kết quả sai kỳ vọng, chẳng hạn nhận mã HTTP 500 thay vì 200. Dashboard hiển thị `Red` hoặc `Critical` và chuyển cảnh báo đến kênh đã cấu hình.
+### 1. Kiểm tra dữ liệu từ probe
+Xem kết quả mới nhất của `vms.http_check.status` cho đúng agent và probe. Chỉ số `up` nghĩa là phản hồi đáp ứng cấu hình. Với `down`, đọc thông báo kết quả để phân biệt lỗi kết nối và phản hồi sai kỳ vọng. Cột **Enabled** trên trang cấu hình chỉ cho biết probe đã được bật. Thông báo cảnh báo phụ thuộc vào quy tắc và cấu hình chuyển tiếp thông báo.
 
 ### 2. Kiểm tra nhật ký trên máy chạy agent
-Xem nhật ký dịch vụ để xác nhận agent đã nhận cấu hình và thực thi probe.
+Xem nhật ký dịch vụ và đối chiếu phiên bản trong mục `agent config applied` với phiên bản vừa lưu. Sau đó kiểm tra dữ liệu probe để xác nhận kết quả thực thi.
 
 ```bash
 # Xem log thời gian thực của VMS Agent

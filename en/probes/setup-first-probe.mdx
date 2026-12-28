@@ -13,11 +13,11 @@ Use VMS Dashboard to check agent status and manage the probes assigned to each a
 
 ## Create a probe
 
-Add or update probes in VMS Dashboard. The agent fetches the configuration during its next synchronization cycle.
+Open `/dashboards/agent-config` in VMS Dashboard, select the agent from **Fleet**, and edit its configuration in **Probe JSON**. The agent fetches changes during its next synchronization cycle.
 
 <Steps>
   <Step title="Identify the monitoring target">
-    Choose a host, service, or endpoint to monitor. This example checks the HTTP endpoint at `https://api.verolabs.co/health`.
+    Choose a host, service, or endpoint to monitor. To check the connection from the agent to Metrics Ingress, use `/healthz` on the Metrics Ingress URL configured for that agent.
   </Step>
   <Step title="Select a probe type">
     Choose a probe type based on the target and the data you need.
@@ -25,40 +25,41 @@ Add or update probes in VMS Dashboard. The agent fetches the configuration durin
     - Use `http_check` to check an HTTP or HTTPS endpoint.
     - Use `check_port` to check TCP port reachability, such as SSH port 22 or a database port.
   </Step>
-  <Step title="Define the configuration in JSON or YAML">
-    Set the probe identifier `code`, display `name`, run interval `intervalSeconds`, and type-specific `config` block.
+  <Step title="Define the JSON array">
+    **Probe JSON** accepts an array containing the agent's full probe configuration. Add the new entry to the existing array to retain the other probes. Each probe has an identifier `code`, display `name`, run interval `intervalSeconds`, and type-specific `config` block.
     
-    Example HTTP check configuration.
+    Example array for a new agent. Replace `https://ingress.example.com/healthz` with the Metrics Ingress `/healthz` URL for your environment.
     ```json
-    {
-      "code": "api-health-check",
-      "name": "HTTP check API Vero",
-      "type": "http_check",
-      "intervalSeconds": 60,
-      "timeoutMs": 5000,
-      "enabled": true,
-      "config": {
-        "url": "https://api.verolabs.co/health",
-        "method": "GET",
-        "expectedStatus": [200]
+    [
+      {
+        "code": "metrics-ingress-health",
+        "name": "Metrics Ingress health",
+        "type": "http_check",
+        "intervalSeconds": 60,
+        "timeoutMs": 5000,
+        "enabled": true,
+        "config": {
+          "url": "https://ingress.example.com/healthz",
+          "method": "GET",
+          "expectedStatus": [200]
+        }
       }
-    }
+    ]
     ```
   </Step>
   <Step title="Save and synchronize the configuration">
-    - In VMS Dashboard, select **Save / Apply** to save the agent configuration.
-    - The agent fetches changes on its `VMS_CONFIG_REFRESH_SECONDS` cycle, typically every 30–60 seconds, while the service runs.
+    - Select **Save** in **Probe JSON** and note the configuration version shown after saving.
+    - The agent fetches the configuration on its next poll. `VMS_CONFIG_REFRESH_SECONDS` defaults to 45 seconds and can be changed for the deployment.
   </Step>
 </Steps>
 
 ## Verify probe results
 
-### 1. Check the status in VMS Dashboard
-- **Pass**. The probe returns a valid response and satisfies all configured conditions. The dashboard displays a `Green` indicator.
-- **Fail**. The probe fails to connect or the response differs from the expected result, such as HTTP 500 instead of 200. The dashboard reports `Red` or `Critical` and routes the alert to the configured channels.
+### 1. Check probe data
+Inspect the latest `vms.http_check.status` for the agent and probe. A value of `up` means the response met the configured conditions. For `down`, read the result message to distinguish connection errors from unexpected responses. The **Enabled** column on the configuration page shows whether the probe is enabled. Alert delivery depends on the alert rules and notification routing.
 
 ### 2. Check logs on the agent host
-Review service logs to confirm the agent received its configuration and executed the probe.
+Compare the version in the `agent config applied` log entry with the version just saved. Then check probe data to verify the execution result.
 
 ```bash
 # View real-time logs of VMS Agent

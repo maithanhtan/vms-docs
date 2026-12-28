@@ -13,12 +13,12 @@ Cho phép lưu lượng theo chiều kết nối và cổng quy định để ag
 
 | Nguồn | Đích | Cổng | Mục đích |
 |---|---|---|---|
-| Máy chủ chạy agent | Máy chủ VMS | `31082, 443, 31080, 31081` | Gửi chỉ số và nhật ký, đồng thời nhận cấu hình từ VMS Master |
+| Máy chủ chạy agent | Metrics Ingress | `31081` khi dùng NodePort, hoặc cổng HTTPS được cấu hình | Gửi chỉ số, nhật ký và nhận cấu hình probe |
 | Máy chủ VMS | Internet | `80, 443` | Cài đặt Kubernetes/K3s và tải ảnh container từ GitLab Container Registry |
-| Máy chủ trung chuyển hoặc VPN | Máy chủ VMS | `31082, 443, 31080, 31081, 22, 16443, 6443` | Truy cập để quản trị và triển khai hệ thống |
+| Mạng quản trị | VMS Dashboard | `31080` khi dùng NodePort, hoặc cổng HTTPS được cấu hình | Truy cập dashboard để vận hành và quản trị |
 
 <Info>
-Cấu hình triển khai này dùng cổng **31082** thay cho cổng HTTP mặc định 80.
+Các cổng NodePort ở trên dùng HTTP theo manifest GitOps. Khi dùng proxy HTTPS, mở cổng mà máy khách thực sự truy cập.
 </Info>
 
 ## Kiểm tra kết nối
@@ -26,11 +26,12 @@ Cấu hình triển khai này dùng cổng **31082** thay cho cổng HTTP mặc 
 Nếu agent mất kết nối, hết thời gian chờ hoặc báo lỗi bắt tay TLS, hãy kiểm tra từ cả hai đầu kết nối.
 
 ### 1. Kiểm tra từ máy chủ chạy agent
-Dùng `curl` hoặc Telnet để kiểm tra khả năng kết nối tới Ingress. Tùy chọn `-k` trong ví dụ bỏ qua bước xác thực chứng chỉ TLS.
+Đặt `INGRESS_BASE_URL` thành URL gốc của Metrics Ingress mà agent sử dụng. Kiểm tra từ máy chạy agent.
 ```bash
-# Kiểm tra khả năng kết nối tới port Ingress HTTPS
-curl -k https://ingest.vms.verolabs.co/healthz
+curl -fsS "${INGRESS_BASE_URL:?Set the Metrics Ingress base URL}/healthz"
 ```
+
+Kết quả kỳ vọng là HTTP `200` với `{"status":"ok"}`.
 
 ### 2. Kiểm tra từ máy chủ chạy VMS Master
 Xác nhận cổng NodePort hoặc Ingress Controller khớp với cổng đã mở trên tường lửa.

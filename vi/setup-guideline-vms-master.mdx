@@ -38,70 +38,51 @@ Sơ đồ sau mô tả các thành phần VMS Master trong cụm K3s trên Linux
 |---|---|
 | Hệ điều hành | **Linux**, khuyến nghị Ubuntu 22.04 LTS hoặc RHEL 9+ |
 | Cụm Kubernetes | Cụm K3s hoặc Kubernetes có cấu hình StorageClass mặc định |
-| Tên miền | Trỏ về máy chủ K3s, chẳng hạn `vms.verolabs.co` và `ingest.vms.verolabs.co` |
+| Địa chỉ dịch vụ | Dùng địa chỉ Dashboard và Metrics Ingress của môi trường triển khai. Nếu cấp quyền truy cập qua HTTPS, cấu hình tên miền và TLS ở lớp proxy hoặc cân bằng tải. |
 | Kho mã GitOps | Sao chép kho mã `vms-gitops` về máy chủ triển khai |
 
 ---
 
 ## Quy trình triển khai
 
-VMS Master được triển khai bằng **Kustomize**. Có thể áp dụng toàn bộ cấu hình trong một lệnh hoặc thực hiện từng bước dưới đây.
+Chạy lệnh sau từ thư mục gốc của kho mã GitOps để triển khai toàn bộ cấu hình bằng **Kustomize**.
+
+```bash
+kubectl apply -k .
+```
 
 <Steps>
-  <Step title="1. Tạo namespace và Secret khởi tạo">
-    - Tạo namespace `vms` và áp dụng cấu hình khởi tạo để tạo chứng chỉ TLS tự ký, token InfluxDB và khóa dịch vụ.
-      ```bash
-      kubectl apply -f namespace.yaml
-      kubectl apply -k bootstrap
-      ```
-    - Kiểm tra trạng thái tác vụ khởi tạo và các Secret đã tạo.
+  <Step title="1. Kiểm tra tác vụ khởi tạo và Secret">
+    - Sau khi triển khai, kiểm tra tác vụ cấp token InfluxDB và khóa API trong namespace `vms`.
       ```bash
       kubectl get job vms-bootstrap -n vms
-      kubectl get secrets -n vms
+      kubectl get secret influxdb3-secret vms-ingest-svc-key vms-fleet-keys -n vms
       ```
-    - Tác vụ `vms-bootstrap` phải ở trạng thái `Completed`. Xác nhận đã có `vms-metrics-ingress-secret` và `influxdb3-secret`.
+    - Tác vụ `vms-bootstrap` phải hoàn tất. Nếu Kubernetes đã dọn tác vụ, kiểm tra các Secret trên để xác nhận kết quả khởi tạo.
   </Step>
 
-  <Step title="2. Triển khai lớp dữ liệu PostgreSQL và InfluxDB 3">
-    - Triển khai PostgreSQL và InfluxDB 3. Cụm sẽ chạy các tác vụ khởi tạo cơ sở dữ liệu (`influxdb3-create-db`) và nạp lược đồ (`vms-pg-schema-load`).
+  <Step title="2. Kiểm tra lớp dữ liệu">
+    - Kiểm tra các Deployment của PostgreSQL và InfluxDB 3 cùng các tác vụ khởi tạo.
       ```bash
-      kubectl apply -k infra
+      kubectl get deployment service-postgres influxdb3 -n vms
+      kubectl get job vms-pg-schema-load influxdb3-create-db -n vms
       ```
-    - Kiểm tra trạng thái các pod dữ liệu và tác vụ khởi tạo.
-      ```bash
-      kubectl get pods -n vms -l app.kubernetes.io/part-of=vms-data-plane
-      kubectl get jobs -n vms -l app=vms-pg-schema-load
-      kubectl get jobs -n vms -l app=influxdb3-create-db
-      ```
-    - Xác nhận pod `postgres-internal` và `influxdb3` ở trạng thái `Running` (1/1), đồng thời các tác vụ khởi tạo ở trạng thái `Completed`.
+    - Xác nhận cả hai Deployment có `READY` là `1/1` và các tác vụ khởi tạo còn hiển thị đã hoàn tất. Dùng `/readyz` ở bước tiếp theo để xác minh kết nối dữ liệu sau khi Kubernetes dọn tác vụ.
   </Step>
 
-  <Step title="3. Triển khai dịch vụ và Ingress">
-    - Triển khai Ingress, Dashboard, Checker, Synthetic và Alert. Quá trình khởi động áp dụng các bản chuyển đổi lược đồ cần thiết.
+  <Step title="3. Kiểm tra Metrics Ingress">
+    - Đặt `INGRESS_BASE_URL` thành URL gốc của Metrics Ingress trong môi trường triển khai, rồi kiểm tra trạng thái dịch vụ.
       ```bash
-      kubectl apply -k services/metrics-ingress
-      kubectl apply -k services/dashboard
-      kubectl apply -k services/checker-svc
-      kubectl apply -k services/synthetic-svc
-      kubectl apply -k services/alert-agent
+      kubectl rollout status deployment/vms-metrics-ingress -n vms --timeout=120s
+      curl -fsS "${INGRESS_BASE_URL:?Set the Metrics Ingress base URL}/healthz"
+      curl -fsS "${INGRESS_BASE_URL:?Set the Metrics Ingress base URL}/readyz"
       ```
-      *Để triển khai toàn bộ, chạy `kubectl apply -k .` từ thư mục gốc của kho mã.*
-    - Chờ các pod sẵn sàng, sau đó kiểm tra điểm cuối trạng thái của Ingress qua HTTPS.
-      ```bash
-      kubectl wait --for=condition=Ready pod -l app=vms-metrics-ingress -n vms --timeout=120s
-      curl -k https://ingest.vms.verolabs.co/healthz
-      ```
-    - Xác nhận các pod dịch vụ ở trạng thái `Running` và lệnh curl trả HTTP `200 OK` với nội dung `{"status":"healthy"}`.
+    - `/healthz` trả HTTP `200` và `{"status":"ok"}` khi tiến trình đang phục vụ. `/readyz` kiểm tra thêm PostgreSQL và InfluxDB, trả HTTP `200` khi cả hai sẵn sàng hoặc `503` khi có lỗi.
   </Step>
 
-  <Step title="4. Lấy khóa API tiếp nhận dữ liệu cho agent">
-    - Lấy khóa API đã tạo trong bước khởi tạo để cấu hình cho agent.
-      ```bash
-      kubectl get secret vms-ingest-svc-key -n vms -o jsonpath='{.data.apikey}' | base64 -d
-      ```
-      *Để cấp khóa riêng cho từng địa điểm hoặc agent, cấu hình và chạy `services/metrics-ingress/create-key-job.yaml`.*
-    - Kiểm tra lệnh trả về một giá trị khóa.
-    - Khóa có tiền tố `vms_agent_...`. Lưu giá trị khóa vào hệ thống quản lý bí mật để cấu hình agent.
+  <Step title="4. Chuẩn bị cài đặt agent thu thập">
+    - Dùng khóa dành cho agent thu thập từ Secret `vms-fleet-keys` khi chuẩn bị tập lệnh cài đặt. Giữ `vms-ingest-svc-key` cho các dịch vụ nội bộ.
+    - Cài đặt theo [hướng dẫn agent thu thập](/vi/setup-guideline-vms-agent-collector) và xác nhận agent xuất hiện trong VMS Dashboard.
   </Step>
 </Steps>
 
@@ -111,7 +92,7 @@ VMS Master được triển khai bằng **Kustomize**. Có thể áp dụng toà
 
 ### Điều kiện triển khai thành công
 - Các pod trong namespace `vms` ở trạng thái `Running` hoặc `Completed`.
-- Ingress truy cập được qua HTTPS với chứng chỉ TLS hợp lệ.
+- Metrics Ingress trả HTTP `200` tại `/readyz` từ mạng dùng để truy cập dịch vụ. Nếu dùng HTTPS, kiểm tra bằng cấu hình xác thực TLS của máy khách.
 - Đăng nhập được vào dashboard và kiểm tra được danh sách cấu hình agent.
 
 ### Dấu hiệu lỗi và cách kiểm tra
@@ -120,4 +101,4 @@ VMS Master được triển khai bằng **Kustomize**. Có thể áp dụng toà
 - **Pod ở trạng thái `CrashLoopBackOff`**. Kiểm tra biến môi trường, quyền đọc Secret và kết nối cơ sở dữ liệu.
   - Xem nhật ký của lần chạy trước bằng `kubectl logs <pod-name> -n vms --previous`.
 - **Ingress trả `401 Unauthorized`**. Xác nhận khóa API của agent hợp lệ và đã được đăng ký.
-  - Kiểm tra cấu hình biến môi trường của Ingress và chạy lại tác vụ cấp khóa nếu cần.
+  - Kiểm tra cấu hình và hạn dùng của khóa trước khi cấp khóa thay thế.
