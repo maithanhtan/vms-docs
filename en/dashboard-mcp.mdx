@@ -3,12 +3,12 @@ title: 'Connect Claude Code and Codex to VMS MCP'
 description: 'Issue API keys, connect via MCP, validate queries, and manage dashboards and alerts in VMS.'
 ---
 
-VMS Dashboard exposes an MCP endpoint at `/api/mcp` over Streamable HTTP. Claude Code and Codex use the permissions of the VMS account associated with the API key to query monitoring data, manage dashboards, and configure alerts.
+Connect Claude Code or Codex to your existing VMS Dashboard URL. Both clients use the permissions of the VMS account associated with the API key to query data, manage dashboards, and configure alerts.
 
 ## Issue and manage API keys
 
 1. Sign in to VMS as an administrator and open **Security → MCP API Keys** (`/dashboards/api-keys`).
-2. Select **Create key**. Enter a descriptive name such as `Codex Dev`, select the VMS account the client will use, and set the expiration in local time. Grant the account only the permissions it needs.
+2. Select **Create key**, name the key, choose an account with the required permissions, and set the expiration in local time.
 3. Copy the API key immediately after creating it and store it in a secret manager. VMS displays the key value only once. Issue a separate key for each client so it can be rotated or revoked independently.
 
 | Action | Description |
@@ -17,46 +17,15 @@ VMS Dashboard exposes an MCP endpoint at `/api/mcp` over Streamable HTTP. Claude
 | **Revoke** | Blocks future requests using the key. To rotate a key, issue a replacement, update the client configuration, verify access with `whoami`, then revoke the original key. |
 | **Audit** | Opens the change log for the key ID. The log records key issuance, expiration changes, revocation, and audited operations performed with the key. The **Last used** column shows when the key was last used. |
 
-VMS checks the account status, current permissions, and key validity on every request. Issue a new key when the current one expires.
-
 ## Connect Claude Code or Codex
 
-Select **Connect Claude or Codex** on the API keys page to copy the command with the server URL already set. If you use the examples below, replace `https://vms.example.com/api/mcp` with the MCP endpoint for your environment.
-
-If the development environment requires SSH access, open a local tunnel. The example forwards the local port to port `31080` on the SSH host. Adjust the account, host, and ports for your environment. Keep the tunnel open while using `http://127.0.0.1:43180/api/mcp`.
-
-```bash
-ssh -N -L 127.0.0.1:43180:127.0.0.1:31080 ops@dev-host.example.com
-```
-
-Set the `VMS_API_KEY` environment variable to the API key issued for the client. Run the registration command, then restart the client from the environment where the variable is set.
-
-### Claude Code
-
-```bash
-claude mcp add --transport http vms 'https://vms.example.com/api/mcp' \
-  --header 'Authorization: Bearer ${VMS_API_KEY}'
-```
-
-Keep the `--header` value in single quotes so Claude Code stores the environment variable reference. Run the command from the project directory, then use `/mcp` in Claude Code to verify the configured server. [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp)
-
-### Codex
-
-```bash
-codex mcp add vms --url 'https://vms.example.com/api/mcp' \
-  --bearer-token-env-var VMS_API_KEY
-codex mcp list
-```
-
-Confirm that `vms` appears in the list. After starting Codex, use `/mcp` to verify the connection. [Codex MCP documentation](https://developers.openai.com/codex/mcp/)
+1. Open VMS Dashboard over HTTPS. In **MCP API Keys**, select **Connect Claude or Codex** and copy the command for your client. The command uses the dashboard URL with the `/api/mcp` path. Select **Copy endpoint** to copy the MCP URL separately.
+2. Set `VMS_API_KEY` to your API key and run the copied command. For **Claude Code**, run it from your project directory and keep the `--header` value in single quotes.
+3. Start Claude Code or Codex from the environment where you set the variable. Use `/mcp` to confirm the connection to `vms`.
 
 ## Verify the connection
 
-Use the following request in Claude Code or Codex.
-
-> Use VMS MCP to call `whoami` and `dashboard_list`. Report the VMS account, role, and dashboards accessible in Dashboard Builder. Use read-only operations.
-
-`whoami` confirms the account and role associated with the key. By default, `dashboard_list` returns dashboards that the account owns in Dashboard Builder. Administrators can use `scope=all` to list dashboards across accounts. The list may be empty for a new account.
+Ask the client to call `whoami` to confirm the account and role, then `dashboard_list` to list that account's dashboards. Administrators can use `scope=all` to list dashboards across accounts.
 
 ## Validate queries and manage dashboards and alerts
 
@@ -68,15 +37,10 @@ Use the following request in Claude Code or Codex.
 | Edit or delete a dashboard | Retrieve the slug, panel IDs, and `updatedAt` with `dashboard_get`. When using `dashboard_patch`, pass `expectedUpdatedAt` to detect concurrent edits. Use `dashboard_delete` to delete a dashboard permanently by slug. |
 | Configure alerts | Use `alert_rule_create` with `enabled: false` to create a disabled rule. Review the query, thresholds, and notification configuration before enabling it. Changing alert configuration requires the `ops` or `admin` role. |
 
-Example dashboard request after verifying the connection.
-
-> Inspect the metric schema and test a query for CPU utilization over the past hour. Show the columns and a sample of the results. Preview a time-series chart and a stat panel displaying the current value. Once both panels render correctly, save the dashboard as CPU overview and return its link.
-
 ## Troubleshoot the connection
 
 | Symptom | Check |
 | --- | --- |
-| Connection fails | Confirm that the URL ends in `/api/mcp` and that the client uses the HTTP transport. If you use a local address, check that the SSH tunnel is running. |
-| `401` | Confirm that the client receives `VMS_API_KEY`, the key is valid, and the account is active. MCP requests require a valid API key even when you are signed in through a browser. |
-| `403` when calling a tool | Use `whoami` to check the current account and role. Compare the result with the permissions required for the dashboard or alert operation. |
-| `405` when opening the MCP URL in a browser | The endpoint accepts JSON-RPC requests over `POST`. Verify the connection from Claude Code or Codex. |
+| Connection fails | Use **Copy endpoint** to get the MCP URL from your dashboard again and confirm the client uses HTTP transport. |
+| `401` | Check `VMS_API_KEY`, the key validity, and the account status. |
+| Insufficient permissions | Use `whoami` to check the role of the account associated with the key. |
