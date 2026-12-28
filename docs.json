@@ -84,6 +84,7 @@
           {
             "group": "Operations",
             "pages": [
+              "en/dashboard-mcp",
               "en/troubleshooting",
               "en/firewall-rules",
               "en/contact"
@@ -133,6 +134,7 @@
           {
             "group": "Vận hành",
             "pages": [
+              "vi/dashboard-mcp",
               "vi/troubleshooting",
               "vi/firewall-rules",
               "vi/contact"
