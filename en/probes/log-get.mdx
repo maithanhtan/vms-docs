@@ -1,19 +1,19 @@
 ---
 title: 'Probe: log_get'
-description: 'Bounded log shipping with redaction'
+description: 'Forward new log lines and redact sensitive values'
 ---
 
 <Info>
-This probe is currently at the experimental stage.
+This probe is experimental.
 </Info>
 
 ## Description
 
-The `log_get` probe tails a log file and ships newly-appended lines to VMS ingress via `ProbeResult.Logs`. Supports multiline grouping and sensitive data redaction before export. Tracks the byte offset between runs and resets on truncation/rotation.
+The `log_get` probe reads new lines from a log file and forwards them to VMS Ingress through `ProbeResult.Logs`. It can group multiline entries and redact sensitive data before forwarding them. It stores the byte offset between runs and resets it on truncation or rotation.
 
-Unlike `log_mon` (which counts matches), `log_get` ships the log line **content**.
+`log_get` forwards the contents of log lines. `log_mon` counts lines that match its configured patterns.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -21,8 +21,8 @@ Unlike `log_mon` (which counts matches), `log_get` ships the log line **content*
 | `filePath` | `string` | Yes | — | Log file path to ship |
 | `readFromEnd` | `bool` | No | `false` | `true`: first run ships only new lines (from EOF). `false` (default when omitted): reads from the start of the file — may ship the entire existing log, so set `true` for large logs |
 | `maxBytesPerRead` | `int64` | No | 8 MiB | Per-run read window. Clamped to 8 MiB regardless of the configured value |
-| `multilineStartPattern` | `string` | No | — | Regex marking the start of a new log entry. Non-matching lines join the previous entry. If empty, each line is one entry |
-| `redactPatterns` | `string[]` | No | — | Regex list — each match in a log line is replaced with `***` before shipping |
+| `multilineStartPattern` | `string` | No | — | Regular expression marking the start of an entry. Lines that do not match are appended to the previous entry. Leave blank to treat each line as a separate entry. |
+| `redactPatterns` | `string[]` | No | — | Regular expressions for values to replace with `***` before forwarding logs. |
 
 ## Metrics
 
@@ -30,7 +30,7 @@ Unlike `log_mon` (which counts matches), `log_get` ships the log line **content*
 |---|---|---|---|
 | `vms.log_get.lines_sent` | counter | — | Log entries shipped in this run |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -41,7 +41,7 @@ Unlike `log_mon` (which counts matches), `log_get` ships the log line **content*
 }
 ```
 
-**Multiline Java stack trace:**
+**Collect a multiline Java stack trace**
 
 ```json
 {
@@ -55,7 +55,7 @@ Unlike `log_mon` (which counts matches), `log_get` ships the log line **content*
 
 ## Notes
 
-- **Redaction happens before shipping** — data matching `redactPatterns` never leaves the agent.
-- A multiline entry split exactly at a read-window boundary may be shipped as two separate entries — acceptable for a bounded tailer.
-- File missing or unreadable → status `down`, severity `warning`, no lines shipped.
-- Only **complete lines** (ending with `\n`) are read.
+- The agent redacts values matching `redactPatterns` before forwarding log lines.
+- The probe may forward a multiline entry as two records if the entry spans consecutive reads.
+- If the file is missing or unreadable, the probe reports `down` with severity `warning` and forwards no data.
+- The probe reads complete lines terminated by `\n`.

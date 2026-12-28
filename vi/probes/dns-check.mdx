@@ -1,30 +1,30 @@
 ---
 title: 'Probe: dns_check'
-description: 'Kiểm tra DNS record resolve đúng'
+description: 'Kiểm tra bản ghi và kết quả phân giải DNS'
 ---
 
 ## Mô tả
 
-Probe `dns_check` thực hiện DNS lookup và kiểm tra kết quả. Hỗ trợ record type A, AAAA, CNAME, MX, TXT. Có thể chỉ định DNS resolver custom và kiểm tra giá trị kỳ vọng.
+Probe `dns_check` truy vấn DNS và kiểm tra kết quả đối với các loại bản ghi A, AAAA, CNAME, MX và TXT. Có thể chỉ định máy chủ phân giải DNS và giá trị kỳ vọng.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"dns_check"` |
-| `host` | `string` | Có | — | Tên miền cần resolve |
-| `recordType` | `string` | Không | `"A"` | Loại record: `A`, `AAAA`, `CNAME`, `MX`, `TXT` |
-| `resolver` | `string` | Không | system resolver | DNS resolver custom (host hoặc host:port). Nếu không có port, mặc định `:53` |
-| `expectedValues` | `string[]` | Không | — | Giá trị DNS bắt buộc có trong kết quả. Nếu thiếu bất kỳ giá trị nào → status `down` |
+| `host` | `string` | Có | — | Tên miền cần phân giải. |
+| `recordType` | `string` | Không | `"A"` | Loại bản ghi, gồm `A`, `AAAA`, `CNAME`, `MX` và `TXT`. |
+| `resolver` | `string` | Không | system resolver | Máy chủ phân giải DNS tùy chọn, ở dạng tên máy chủ hoặc tên máy chủ kèm cổng. Cổng mặc định là `:53`. |
+| `expectedValues` | `string[]` | Không | — | Danh sách giá trị phải có trong kết quả phân giải. Nếu thiếu bất kỳ giá trị nào, trạng thái là `down`. |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Mô tả |
 |---|---|---|---|
 | `vms.dns_check.status` | status | — | `up` hoặc `down` |
-| `vms.dns_check.latency_ms` | gauge | ms | Thời gian lookup |
+| `vms.dns_check.latency_ms` | gauge | ms | Thời gian phân giải DNS. |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
 ```json
 {
@@ -35,7 +35,7 @@ Probe `dns_check` thực hiện DNS lookup và kiểm tra kết quả. Hỗ tr�
 }
 ```
 
-**Dùng custom resolver:**
+**Chỉ định máy chủ phân giải DNS**
 
 ```json
 {
@@ -46,7 +46,7 @@ Probe `dns_check` thực hiện DNS lookup và kiểm tra kết quả. Hỗ tr�
 }
 ```
 
-**Kiểm tra MX record:**
+**Kiểm tra bản ghi MX**
 
 ```json
 {
@@ -59,5 +59,5 @@ Probe `dns_check` thực hiện DNS lookup và kiểm tra kết quả. Hỗ tr�
 
 ## Lưu ý
 
-- Với CNAME, trailing dot (`.`) trong kết quả được tự động loại bỏ trước khi so sánh với `expectedValues`.
-- Với MX, chỉ so sánh hostname (bỏ trailing dot), không bao gồm priority.
+- Với CNAME, probe loại bỏ dấu chấm (`.`) ở cuối tên miền trước khi so sánh với `expectedValues`.
+- Với MX, probe chỉ so sánh tên máy chủ sau khi bỏ dấu chấm ở cuối. Độ ưu tiên không tham gia so sánh.

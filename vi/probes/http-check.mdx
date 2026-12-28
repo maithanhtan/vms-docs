@@ -1,48 +1,48 @@
 ---
 title: 'Probe: http_check'
-description: 'Kiểm tra endpoint HTTP/HTTPS với status, body và JSONPath assertion'
+description: 'Kiểm tra mã trạng thái HTTP, nội dung phản hồi và điều kiện JSONPath'
 ---
 
 ## Mô tả
 
-Probe `http_check` gửi HTTP request đến endpoint và kiểm tra response. Hỗ trợ assertion trên status code, body content, và JSONPath. Đây là active check — emit metric và check result với latency.
+Probe `http_check` gửi yêu cầu HTTP đến điểm cuối và kiểm tra phản hồi. Có thể xác nhận mã trạng thái, nội dung phản hồi và giá trị tại đường dẫn JSONPath. Probe ghi chỉ số, kết quả kiểm tra và độ trễ.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"http_check"` |
-| `url` | `string` | Có | — | URL đầy đủ cần kiểm tra (bao gồm scheme) |
-| `method` | `string` | Không | `"GET"` | HTTP method: `GET`, `POST`, `PUT`, v.v. |
-| `headers` | `map[string]string` | Không | — | Header gửi kèm request |
-| `bodyTemplate` | `string` | Không | — | Body gửi kèm request (cho POST/PUT) |
-| `expectedStatus` | `int[]` | Không | bất kỳ < 400 | Danh sách status code được xem là pass. Nếu để trống, bất kỳ status < 400 đều pass |
-| `expectedBodyContains` | `string` | Không | — | Chuỗi cần có trong response body |
-| `expectedJsonPath` | `string` | Không | — | JSONPath expression cần kiểm tra (ví dụ `$.status`) |
-| `expectedJsonValue` | `any` | Không | — | Giá trị kỳ vọng tại JSONPath. Nếu để trống, chỉ kiểm tra path tồn tại |
+| `url` | `string` | Có | — | URL đầy đủ cần kiểm tra, bao gồm giao thức. |
+| `method` | `string` | Không | `"GET"` | Phương thức HTTP như `GET`, `POST` hoặc `PUT`. |
+| `headers` | `map[string]string` | Không | — | Tiêu đề HTTP gửi kèm yêu cầu. |
+| `bodyTemplate` | `string` | Không | — | Nội dung gửi kèm yêu cầu POST hoặc PUT. |
+| `expectedStatus` | `int[]` | Không | bất kỳ < 400 | Danh sách mã trạng thái được chấp nhận. Nếu bỏ trống, mã dưới 400 được tính là đạt. |
+| `expectedBodyContains` | `string` | Không | — | Chuỗi phải có trong nội dung phản hồi. |
+| `expectedJsonPath` | `string` | Không | — | Biểu thức JSONPath cần kiểm tra, chẳng hạn `$.status`. |
+| `expectedJsonValue` | `any` | Không | — | Giá trị kỳ vọng tại JSONPath. Nếu bỏ trống, probe chỉ kiểm tra sự tồn tại của đường dẫn. |
 
-## Assertion logic
+## Điều kiện kiểm tra
 
-Các assertion được kiểm tra **theo thứ tự**:
-1. **Status code** — nếu `expectedStatus` có giá trị, response status phải nằm trong danh sách. Nếu để trống, status ≥ 400 là fail.
-2. **Body contains** — nếu `expectedBodyContains` có giá trị, response body phải chứa chuỗi đó.
-3. **JSONPath** — nếu `expectedJsonPath` có giá trị:
-   - Body phải là valid JSON
-   - Path phải resolve được
-   - Nếu `expectedJsonValue` có giá trị, giá trị tại path phải bằng (deep equal)
+Probe đánh giá các điều kiện theo thứ tự sau.
+1. **Mã trạng thái**. Nếu có `expectedStatus`, mã phản hồi phải nằm trong danh sách. Nếu bỏ trống, mã từ 400 trở lên được tính là không đạt.
+2. **Nội dung phản hồi**. Nếu có `expectedBodyContains`, nội dung phải chứa chuỗi tương ứng.
+3. **JSONPath**. Khi cấu hình `expectedJsonPath`, áp dụng các yêu cầu sau.
+   - Nội dung phản hồi phải là JSON hợp lệ.
+   - Đường dẫn phải xác định được một giá trị.
+   - Nếu có `expectedJsonValue`, giá trị tìm được phải khớp cả nội dung và cấu trúc.
 
-Response body được đọc tối đa **1 MiB**.
+Probe đọc tối đa **1 MiB** nội dung phản hồi.
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Mô tả |
 |---|---|---|---|
 | `vms.http_check.status` | status | — | `up` hoặc `down` |
-| `vms.http_check.latency_ms` | gauge | ms | Thời gian response |
+| `vms.http_check.latency_ms` | gauge | ms | Thời gian phản hồi. |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
-**Kiểm tra health endpoint:**
+**Kiểm tra điểm cuối trạng thái dịch vụ**
 
 ```json
 {
@@ -53,7 +53,7 @@ Response body được đọc tối đa **1 MiB**.
 }
 ```
 
-**Kiểm tra API với JSONPath:**
+**Kiểm tra phản hồi API bằng JSONPath**
 
 ```json
 {
@@ -67,7 +67,7 @@ Response body được đọc tối đa **1 MiB**.
 }
 ```
 
-**POST request với body:**
+**Gửi yêu cầu POST kèm nội dung**
 
 ```json
 {

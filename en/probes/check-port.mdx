@@ -1,22 +1,22 @@
 ---
 title: 'Probe: check_port'
-description: 'Check TCP port reachability'
+description: 'Verify whether a TCP port is open or closed'
 ---
 
 ## Description
 
-The `check_port` probe performs a TCP connect to verify whether a port on a host is reachable. Supports both expecting the port to be open (default) and expecting it to be closed.
+The `check_port` probe attempts a TCP connection to the target. By default, it checks that the port is open. It can also check that the port is closed.
 
-This is an active check — emits both metrics and a check result with latency.
+Each run reports metrics, a check result, and connection latency.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `type` | `string` | Yes | — | Must be `"check_port"` |
 | `host` | `string` | Yes | — | Host or IP to check |
 | `port` | `int` | Yes | — | TCP port (1–65535) |
-| `expectOpen` | `bool` | No | `true` | `true`: expect port open → `up` on successful connect. `false`: expect port closed → `up` on connect failure |
+| `expectOpen` | `bool` | No | `true` | With `true`, a successful connection returns `up`. With `false`, a failed connection returns `up`. |
 
 ## Metrics
 
@@ -25,7 +25,7 @@ This is an active check — emits both metrics and a check result with latency.
 | `vms.check_port.status` | status | — | `up` or `down` |
 | `vms.check_port.latency_ms` | gauge | ms | TCP connect time |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -36,7 +36,7 @@ This is an active check — emits both metrics and a check result with latency.
 }
 ```
 
-**Check that a port is closed:**
+**Verify that a port is closed**
 
 ```json
 {
@@ -49,5 +49,5 @@ This is an active check — emits both metrics and a check result with latency.
 
 ## Notes
 
-- When the result doesn't match the expectation, severity is `critical`.
-- A connect failure due to network is a normal result (`status=down`), not an agent error.
+- A port state that differs from the expected state has severity `critical`.
+- A network connection failure produces `status=down` and the agent continues running.

@@ -4,20 +4,20 @@ description: 'Check file existence, size, and age'
 ---
 
 <Info>
-This probe is currently at the experimental stage.
+This probe is experimental.
 </Info>
 
 ## Description
 
-The `file_check` probe checks a file on the filesystem: existence, size, and age (modification time).
+The `file_check` probe checks whether a file exists, its size, and the elapsed time since it was last modified. Use it to check marker files or monitor log and data files.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `type` | `string` | Yes | — | Must be `"file_check"` |
 | `filePath` | `string` | Yes | — | File path to check |
-| `mustExist` | `bool` | No | `true` | `true`: file must exist → absent = `down`. `false`: absent file is `up` |
+| `mustExist` | `bool` | No | `true` | With `true`, a missing file produces `down`. With `false`, a missing file produces `up`. |
 | `minSizeBytes` | `int64` | No | — | Minimum file size (bytes) |
 | `maxSizeBytes` | `int64` | No | — | Maximum file size (bytes) |
 | `maxAgeSeconds` | `int64` | No | — | Maximum file age (seconds since last modification) |
@@ -28,7 +28,7 @@ The `file_check` probe checks a file on the filesystem: existence, size, and age
 |---|---|---|
 | `vms.file_check.status` | status | `up` or `down` |
 
-## Example config
+## Configuration examples
 
 ```json
 {

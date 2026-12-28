@@ -1,39 +1,39 @@
 ---
-title: 'Firewall Rules'
-description: 'Configure firewall rules and communication ports for the VMS system'
+title: 'Firewall rules'
+description: 'Network ports and connectivity checks for VMS deployments'
 ---
 
 <div style={{ width: '100%', height: 4, marginBottom: 24, borderRadius: 2, background: 'rgba(0,0,0,0.08)' }}>
   <div style={{ width: '100%', height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-light) 50%, var(--accent-dark) 100%)' }} />
 </div>
 
-To ensure stable communication between VMS Master and VMS Agents, infrastructure and operations teams must configure the firewall rules to permit traffic on the following network ports.
+Configure firewall rules for the traffic directions and ports listed below so agents, VMS Master, and operators can reach the required services.
 
-## Firewall Rules Table
+## Required ports
 
-| Source | Destination | Ports | Description & Purpose |
+| Source | Destination | Ports | Purpose |
 |---|---|---|---|
-| Customer server (Agent) | VMS Server | `31082, 443, 31080, 31081` | API Port for agents to push metrics/logs and fetch configurations |
-| VMS Server | Internet | `80, 443` | Outbound internet access to deploy K8s/K3s and pull docker images from GitLab |
-| Jump/VPN | VMS Server | `31082, 443, 31080, 31081, 22, 16443, 6443` | Access VMS Server for administration, management, and deployment |
+| Agent host | VMS server | `31082, 443, 31080, 31081` | Send metrics and logs, and retrieve agent configuration |
+| VMS server | Internet | `80, 443` | Install Kubernetes or K3s and pull container images from GitLab Container Registry |
+| Jump host or VPN | VMS server | `31082, 443, 31080, 31081, 22, 16443, 6443` | Administer and deploy VMS |
 
 <Info>
-Port **31082** replaces the default HTTP port 80 to enhance security.
+This deployment uses port **31082** in place of the default HTTP port 80.
 </Info>
 
-## Troubleshooting Connectivity Issues
+## Verify connectivity
 
-If you encounter connection drops, handshake failures, or timeout errors, perform the following verification steps:
+If an agent disconnects, times out, or reports a TLS handshake error, check connectivity from both ends.
 
-### 1. Verification from the Agent side (Customer Server)
-Check reachability to the Ingress HTTPS endpoint:
+### 1. Check connectivity from the agent host
+Use curl or Telnet to test connectivity to Ingress. The `-k` option in the example bypasses TLS certificate verification.
 ```bash
 # Test connection to the Ingress HTTPS API
 curl -k https://ingest.vms.verolabs.co/healthz
 ```
 
-### 2. Verification from the Master Server side
-Verify that services and Ingress/NodePorts are listening properly on the designated ports:
+### 2. Check the VMS Master host
+Confirm that the NodePorts or Ingress Controller ports match the firewall rules.
 ```bash
 kubectl get svc -n vms
 ```

@@ -1,31 +1,31 @@
 ---
 title: 'Probe: service_mon'
-description: 'Kiểm tra trạng thái systemd hoặc Windows service'
+description: 'Kiểm tra trạng thái dịch vụ systemd hoặc Windows'
 ---
 
 ## Mô tả
 
-Probe `service_mon` kiểm tra trạng thái của một OS service (systemd unit trên Linux, Windows service trên Windows). Hỗ trợ kỳ vọng trạng thái `running` hoặc `stopped`.
+Probe `service_mon` kiểm tra trạng thái của unit systemd trên Linux hoặc dịch vụ trên Windows. Có thể đặt trạng thái kỳ vọng là `running` hoặc `stopped`.
 
-Yêu cầu platform adapter `ServiceAdapter`. Probe validate manager phải match OS hiện tại (ví dụ `systemd` không chạy trên Windows).
+Cần bộ điều hợp `ServiceAdapter`. Trình quản lý dịch vụ phải phù hợp với hệ điều hành của agent.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"service_mon"` |
 | `manager` | `string` | Có | — | `"systemd"` (Linux) hoặc `"windows_service"` (Windows) |
-| `serviceName` | `string` | Có | — | Tên service/unit cần kiểm tra |
-| `expectedState` | `string` | Không | `"running"` | Trạng thái kỳ vọng: `"running"` hoặc `"stopped"` |
+| `serviceName` | `string` | Có | — | Tên dịch vụ Windows hoặc unit systemd cần kiểm tra. |
+| `expectedState` | `string` | Không | `"running"` | Trạng thái kỳ vọng là `"running"` hoặc `"stopped"`. |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Mô tả |
 |---|---|---|---|
-| `vms.service_mon.status` | status | — | `up` (khớp kỳ vọng) hoặc `down` (không khớp hoặc unknown) |
-| `vms.service_mon.restart_count` | counter | — | Số lần restart (chỉ emit khi manager hỗ trợ — systemd .service units) |
+| `vms.service_mon.status` | status | — | `up` khi khớp trạng thái kỳ vọng, `down` nếu không khớp hoặc không xác định được trạng thái. |
+| `vms.service_mon.restart_count` | counter | — | Số lần khởi động lại. Chỉ áp dụng cho unit systemd kiểu .service. |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
 ```json
 {
@@ -36,7 +36,7 @@ Yêu cầu platform adapter `ServiceAdapter`. Probe validate manager phải matc
 }
 ```
 
-**Windows service:**
+**Kiểm tra dịch vụ Windows**
 
 ```json
 {
@@ -49,6 +49,6 @@ Yêu cầu platform adapter `ServiceAdapter`. Probe validate manager phải matc
 
 ## Lưu ý
 
-- `manager` phải match OS: `systemd` trên Linux, `windows_service` trên Windows. Cross-OS sẽ lỗi khi khởi tạo.
-- `restart_count` chỉ có với systemd `.service` unit — các unit type khác (timer, socket, v.v.) không expose restart count.
-- Nếu service không tìm thấy hoặc ở trạng thái unknown → status `down`, severity `critical`.
+- Chọn `manager` phù hợp với hệ điều hành. Dùng `systemd` trên Linux và `windows_service` trên Windows. Probe báo lỗi khi khởi tạo nếu cấu hình không khớp.
+- `restart_count` chỉ có trên unit systemd kiểu `.service`. Các loại unit khác, bao gồm timer và socket, không cung cấp bộ đếm này.
+- Nếu dịch vụ không tồn tại hoặc không xác định được trạng thái, probe ghi `down` với mức độ `critical`.

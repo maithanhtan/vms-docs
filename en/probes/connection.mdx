@@ -1,6 +1,6 @@
 ---
 title: 'Probe: connection'
-description: 'Check connection count on host by filter'
+description: 'Count host connections that match configured filters'
 ---
 
 <Warning>
@@ -9,9 +9,9 @@ This probe is on the development roadmap.
 
 ## Description
 
-The `connection` probe reads the host connection table (never opens new connections) and counts entries matching configured filters. Supports filtering by process, endpoint, protocol, and state.
+The `connection` probe reads the host connection table and counts entries that match the configured process, endpoint, protocol, and state filters.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -26,8 +26,8 @@ The `connection` probe reads the host connection table (never opens new connecti
 | `remotePort` | `int` | No | — | Filter by remote port |
 | `protocol` | `string` | No | — | Filter by protocol: `"tcp"` or `"udp"` |
 | `states` | `string[]` | No | — | Filter by connection state (e.g. `["ESTABLISHED", "LISTEN"]`) |
-| `minCount` | `int` | No | `1` | Minimum connection count. Below → `down` |
-| `maxCount` | `int` | No | — | Maximum connection count. Above → `warning` |
+| `minCount` | `int` | No | `1` | Minimum connection count. A lower count produces `down`. |
+| `maxCount` | `int` | No | — | Maximum connection count. A higher count produces `warning`. |
 
 ## Metrics
 
@@ -37,7 +37,7 @@ The `connection` probe reads the host connection table (never opens new connecti
 | `vms.connection.count` | gauge | Number of matching connections |
 | `vms.agent.permission_missing` | gauge | Emitted when `processName`/`processPath` is configured but `CAP_SYS_PTRACE` is missing |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -52,6 +52,6 @@ The `connection` probe reads the host connection table (never opens new connecti
 
 ## Notes
 
-- The probe **does not open** new connections — it only reads the existing host connection table.
-- All filters use AND logic — a connection must match **all** configured filters.
-- Missing `CAP_SYS_PTRACE` with process filters results in 0 matches and emits `vms.agent.permission_missing`.
+- The probe reads the existing connection table.
+- A connection must match every configured filter.
+- If a process filter requires `CAP_SYS_PTRACE` and the agent lacks it, the probe reports zero matches and emits `vms.agent.permission_missing`.

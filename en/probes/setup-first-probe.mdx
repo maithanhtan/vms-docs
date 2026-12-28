@@ -1,34 +1,34 @@
 ---
-title: 'Setup your first probe'
-description: 'Step-by-step guide on how to configure and manage monitoring probes on VMS Agent'
+title: 'Configure your first probe'
+description: 'Create a monitoring probe, apply the configuration, and verify results in VMS'
 ---
 
-## Probe Configuration Overview
+## Monitoring scope
 
-Once you have successfully installed the VMS Agent Collector, you can start configuring Probes to monitor host resources, network ports, containers, logs, or service endpoints.
+After installing a VMS agent collector, configure probes to monitor host resources, network ports, containers, logs, or service endpoints.
 
-The VMS Dashboard interface allows you to view the list of active agents, monitor their health status, and manage their corresponding probe configurations:
+Use VMS Dashboard to check agent status and manage the probes assigned to each agent.
 
 ![VMS Agent & Probe Management Dashboard](/images/agent_setup_dashboard.png)
 
-## Steps to Configure a New Probe
+## Create a probe
 
-You add or update monitoring probes through the VMS Dashboard; the configuration is synced down to the Agent.
+Add or update probes in VMS Dashboard. The agent fetches the configuration during its next synchronization cycle.
 
 <Steps>
-  <Step title="Identify the Target">
-    Determine what host, service, or endpoint needs monitoring. For example, to check the HTTP endpoint of a web service at `https://api.verolabs.co/health`.
+  <Step title="Identify the monitoring target">
+    Choose a host, service, or endpoint to monitor. This example checks the HTTP endpoint at `https://api.verolabs.co/health`.
   </Step>
-  <Step title="Select the Probe Type">
-    Choose the appropriate probe type based on your target:
-    - Use `host_resource` for monitoring CPU, RAM, or Disk.
-    - Use `http_check` for monitoring HTTP/HTTPS endpoints.
-    - Use `check_port` for checking TCP port reachability (e.g. SSH port 22, database ports).
+  <Step title="Select a probe type">
+    Choose a probe type based on the target and the data you need.
+    - Use `host_resource` to monitor CPU, memory, and disks.
+    - Use `http_check` to check an HTTP or HTTPS endpoint.
+    - Use `check_port` to check TCP port reachability, such as SSH port 22 or a database port.
   </Step>
-  <Step title="Define the Configuration (JSON / YAML)">
-    Configure the probe with basic attributes like identifier `code`, display `name`, run `intervalSeconds`, and the specific probe `config` block.
+  <Step title="Define the configuration in JSON or YAML">
+    Set the probe identifier `code`, display `name`, run interval `intervalSeconds`, and type-specific `config` block.
     
-    Example configuration for an HTTP Check probe:
+    Example HTTP check configuration.
     ```json
     {
       "code": "api-health-check",
@@ -45,31 +45,31 @@ You add or update monitoring probes through the VMS Dashboard; the configuration
     }
     ```
   </Step>
-  <Step title="Apply and Reload Configuration">
-    - On the VMS Dashboard, click **Save / Apply** to deploy the configuration to the Agent.
-    - The Agent automatically pulls the new configuration on its sync cycle (`VMS_CONFIG_REFRESH_SECONDS`, usually 30–60s) without a service restart.
+  <Step title="Save and synchronize the configuration">
+    - In VMS Dashboard, select **Save / Apply** to save the agent configuration.
+    - The agent fetches changes on its `VMS_CONFIG_REFRESH_SECONDS` cycle, typically every 30–60 seconds, while the service runs.
   </Step>
 </Steps>
 
-## How to Verify if a Probe is Successful or Failing
+## Verify probe results
 
-### 1. Check Status on VMS Dashboard
-- **Success State (Green):** The probe returns a valid response, and all assertions (if any) pass. The dashboard indicates this with a `Green` status dot.
-- **Failed State (Red):** The probe fails to connect or assertion fails (e.g. HTTP status 500 instead of 200). The dashboard status changes to `Red` or `Critical`, and alerts are sent out to the configured channels.
+### 1. Check the status in VMS Dashboard
+- **Pass**. The probe returns a valid response and satisfies all configured conditions. The dashboard displays a `Green` indicator.
+- **Fail**. The probe fails to connect or the response differs from the expected result, such as HTTP 500 instead of 200. The dashboard reports `Red` or `Critical` and routes the alert to the configured channels.
 
-### 2. Check logs on the Host
-You can view the VMS Agent service logs to verify that configuration updates are received and probes are executing successfully:
+### 2. Check logs on the agent host
+Review service logs to confirm the agent received its configuration and executed the probe.
 
 ```bash
 # View real-time logs of VMS Agent
 journalctl --user -u vms-monitor-agent -f
 ```
 
-The agent logs in JSON (slog). On startup and config sync you should see lines like:
+The agent records structured JSON logs using slog. The following entries illustrate startup and configuration synchronization.
 ```json
 {"level":"INFO","msg":"starting vms-monitor-agent","version":"v0.9.8"}
 {"level":"INFO","msg":"agent started","agentKey":"web-01/appuser","configVersion":12,"probes":2}
 {"level":"INFO","msg":"agent config applied","version":13,"probes":3}
 ```
 
-Probe results are buffered and shipped to the ingress asynchronously; only failures produce `WARN`/`ERROR` lines (e.g. `ingress send failed; will retry`).
+The agent buffers results and sends them to Ingress asynchronously. A failed delivery produces a `WARN` or `ERROR` entry, such as `ingress send failed; will retry`.

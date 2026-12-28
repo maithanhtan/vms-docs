@@ -1,104 +1,104 @@
 ---
-title: 'Setup guideline VMS agent collector'
-description: 'Hướng dẫn triển khai agent bằng script và cấu hình probe monitor'
+title: 'Cài đặt agent thu thập VMS'
+description: 'Cài đặt, kiểm tra và quản lý agent thu thập trên Linux và Windows'
 ---
 
 <div style={{ width: '100%', height: 4, marginBottom: 24, borderRadius: 2, background: 'rgba(0,0,0,0.08)' }}>
   <div style={{ width: '75%', height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-light) 50%, var(--accent-dark) 100%)' }} />
 </div>
 
-VMS agent collector chạy trên host khách hàng để thu thập metrics, checks và logs, sau đó gửi về VMS Master qua HTTPS.
+Agent thu thập VMS chạy trên máy chủ cần giám sát. Agent gửi chỉ số, kết quả kiểm tra và nhật ký về VMS Master qua HTTPS.
 
-## Mô hình hoạt động của Agent
+## Mô hình triển khai agent
 
 ![Cài đặt và kết nối VMS Agent](/images/vms_agent_deployment.png)
 
 ---
 
-## Các đầu mục chuẩn bị (Agent)
+## Điều kiện cài đặt
 
-| Đầu mục | Yêu cầu chuẩn bị |
+| Hạng mục | Yêu cầu |
 |---|---|
-| OS | **Linux** hoặc **Windows** |
-| Kết nối | Outbound HTTPS tới `INGRESS_URL` |
+| Hệ điều hành | **Linux** hoặc **Windows** |
+| Kết nối | Cho phép kết nối HTTPS đi đến `INGRESS_URL` |
 
 ---
 
-## Quy trình triển khai trên Linux
+## Cài đặt trên Linux
 
 <Steps>
-  <Step title="1. Chạy script cài đặt">
-    - **Step**: Trên host cần giám sát, chạy script (không cần sudo):
+  <Step title="1. Chạy tập lệnh cài đặt">
+    - Chạy tập lệnh trên máy chủ cần giám sát bằng tài khoản thường.
       ```bash
       curl -fsSL "<agent.sh link>" | sh
       ```
-    - **Check**: Script in tiến trình `Step 1/6 ... 6/6`.
-    - **Result**: `SUCCESS (verified): vms-monitor-agent <version> installed`.
+    - Theo dõi tiến trình `Step 1/6 ... 6/6`.
+    - Xác nhận thông báo `SUCCESS (verified): vms-monitor-agent <version> installed`.
 
-    ![Kết quả chạy script cài đặt agent trên Linux](/images/agent-install/01-install.png)
+    ![Kết quả cài đặt agent trên Linux](/images/agent-install/01-install.png)
   </Step>
 
-  <Step title="2. Kiểm tra service">
-    - **Step**: Xem trạng thái service:
+  <Step title="2. Kiểm tra dịch vụ">
+    - Xem trạng thái dịch vụ.
       ```bash
       systemctl --user status vms-monitor-agent --no-pager
       ```
-    - **Check**: Trạng thái hiển thị `active (running)`.
-    - **Result**: Binary tại `~/.local/bin/vms-monitor-agent`, config tại `~/.config/vms-monitor-agent/agent.env`.
+    - Xác nhận trạng thái `active (running)`.
+    - Tệp thực thi nằm tại `~/.local/bin/vms-monitor-agent` và cấu hình tại `~/.config/vms-monitor-agent/agent.env`.
 
-    ![Trạng thái service vms-monitor-agent đang chạy](/images/agent-install/02-service-status.png)
+    ![Trạng thái hoạt động của dịch vụ vms-monitor-agent](/images/agent-install/02-service-status.png)
   </Step>
 
-  <Step title="3. Kiểm tra logs kết nối">
-    - **Step**: Xem log thời gian thực:
+  <Step title="3. Kiểm tra nhật ký kết nối">
+    - Theo dõi nhật ký theo thời gian thực.
       ```bash
       journalctl --user -u vms-monitor-agent -f
       ```
-    - **Check**: Tìm dòng log `agent started` kèm `agentKey`, `probes`, `configVersion`.
-    - **Result**: Log dạng JSON xuất hiện, ví dụ:
+    - Tìm mục `agent started` có các trường `agentKey`, `probes` và `configVersion`.
+    - Nhật ký sử dụng định dạng JSON.
       ```json
       {"level":"INFO","msg":"agent started","agentKey":"web-01/appuser","configVersion":12,"probes":8}
       ```
 
-    ![Log JSON "agent started" trên Linux](/images/agent-install/03-logs.png)
+    ![Mục nhật ký JSON xác nhận agent đã khởi động trên Linux](/images/agent-install/03-logs.png)
   </Step>
 </Steps>
 
-Sau khi cài xong, agent hiện trong **Agent Config (FLEET)** trên Dashboard (`https://<VMS_MASTER_IP>/dashboards/agent-config`):
+Sau khi cài đặt, xác nhận agent xuất hiện trong **Agent Config (FLEET)** trên VMS Dashboard (`https://<VMS_MASTER_IP>/dashboards/agent-config`).
 
-![Agent online trong FLEET trên Dashboard](/images/agent-install/09-agent-online.png)
+![Agent đang kết nối trong danh sách FLEET](/images/agent-install/09-agent-online.png)
 
 ---
 
-## Quy trình triển khai trên Windows
+## Cài đặt trên Windows
 
 <Steps>
-  <Step title="1. Chạy script cài đặt">
-    - **Step**: Mở PowerShell (không cần quyền Administrator):
+  <Step title="1. Chạy tập lệnh cài đặt">
+    - Mở PowerShell bằng tài khoản thường.
       ```powershell
       irm "<agent.ps1 link>" | iex
       ```
-    - **Check**: Script in tiến trình `Step 1/6 ... 6/6`.
-    - **Result**: `SUCCESS (verified): vms-monitor-agent <version> installed`.
+    - Theo dõi tiến trình `Step 1/6 ... 6/6`.
+    - Xác nhận thông báo `SUCCESS (verified): vms-monitor-agent <version> installed`.
   </Step>
 
   <Step title="2. Kiểm tra trạng thái agent">
-    - **Step**: Kiểm tra task auto-start và tiến trình agent:
+    - Kiểm tra tác vụ tự khởi động và tiến trình agent.
       ```powershell
       Get-ScheduledTask -TaskName vms-monitor-agent
       Get-Process vms-monitor-agent
       ```
-    - **Check**: Task tồn tại và có process agent đang chạy.
-    - **Result**: Binary tại `%LOCALAPPDATA%\vms-monitor-agent\vms-monitor-agent.exe`.
+    - Xác nhận tác vụ đã được tạo và tiến trình agent đang chạy.
+    - Tệp thực thi nằm tại `%LOCALAPPDATA%\vms-monitor-agent\vms-monitor-agent.exe`.
   </Step>
 
-  <Step title="3. Kiểm tra logs / version">
-    - **Step**: In phiên bản:
+  <Step title="3. Kiểm tra phiên bản và kết nối">
+    - Hiển thị thông tin phiên bản.
       ```powershell
       & "$env:LOCALAPPDATA\vms-monitor-agent\vms-monitor-agent.exe" version
       ```
-    - **Check**: In ra version, commit và build date.
-    - **Result**: Agent đang online trên Dashboard.
+    - Đối chiếu phiên bản, mã commit và ngày tạo bản dựng.
+    - Xác nhận agent đang kết nối trên VMS Dashboard.
   </Step>
 </Steps>
 
@@ -106,45 +106,45 @@ Sau khi cài xong, agent hiện trong **Agent Config (FLEET)** trên Dashboard (
 
 ## Quản lý agent bằng dòng lệnh
 
-Sau khi cài, mở **terminal/PowerShell mới** và dùng lệnh `vms-monitor-agent` (không cần `sudo`/Administrator).
+Sau khi cài đặt, mở cửa sổ terminal hoặc PowerShell mới và chạy `vms-monitor-agent` bằng tài khoản thường.
 
-| Lệnh | Tác dụng |
+| Lệnh | Mô tả |
 |---|---|
-| `vms-monitor-agent status` | Xem trạng thái: đã cài / đang chạy / auto-start / version |
-| `vms-monitor-agent start` | Khởi động và bật tự chạy lại khi đăng nhập/khởi động máy |
-| `vms-monitor-agent stop` | Dừng **hẳn** và tắt auto-start — agent **sẽ không tự dậy lại** |
-| `vms-monitor-agent restart` | Khởi động lại, giữ nguyên auto-start |
-| `vms-monitor-agent uninstall` | Tự gỡ agent (thêm `--purge` để xoá cả state) |
-| `vms-monitor-agent version` | In version, commit, build date |
-| `vms-monitor-agent help` | In hướng dẫn sử dụng đầy đủ |
+| `vms-monitor-agent status` | Hiển thị trạng thái cài đặt, trạng thái hoạt động, cấu hình tự khởi động và phiên bản |
+| `vms-monitor-agent start` | Khởi động agent và bật tự khởi động khi đăng nhập hoặc khởi động máy |
+| `vms-monitor-agent stop` | Dừng agent và tắt tự khởi động |
+| `vms-monitor-agent restart` | Khởi động lại agent và giữ thiết lập tự khởi động hiện tại |
+| `vms-monitor-agent uninstall` | Gỡ agent. Thêm `--purge` để xóa cả dữ liệu trạng thái |
+| `vms-monitor-agent version` | Hiển thị phiên bản, mã commit và ngày tạo bản dựng |
+| `vms-monitor-agent help` | Hiển thị hướng dẫn sử dụng |
 
-Lệnh `status` cho biết agent đã cài / đang chạy / auto-start / version:
+Dùng `status` để xác nhận trạng thái hoạt động và thiết lập tự khởi động.
 
 ![Kết quả lệnh vms-monitor-agent status](/images/agent-install/04-agent-status.png)
 
-Minh hoạ `stop` (dừng hẳn) rồi `start` lại — chú ý `running` và `auto-start` đổi trạng thái theo:
+Ví dụ dưới đây cho thấy các trường `running` và `auto-start` thay đổi sau khi dừng bằng `stop` và khởi động lại bằng `start`.
 
-![Vòng đời stop và start agent](/images/agent-install/05-lifecycle.png)
+![Trạng thái agent sau khi dừng và khởi động dịch vụ](/images/agent-install/05-lifecycle.png)
 
 <Info>
-**`stop` là dừng hẳn**: dừng tiến trình và tắt auto-start. Agent **không tự chạy lại sau reboot**. Dùng `start` để chạy lại hoặc `uninstall` để gỡ.
+Lệnh `stop` dừng tiến trình và tắt tự khởi động, kể cả sau khi khởi động lại máy. Dùng `start` để chạy lại hoặc `uninstall` để gỡ agent.
 
-Nếu gặp `command not found`, mở shell mới hoặc dùng đường dẫn đầy đủ (`~/.local/bin/vms-monitor-agent` trên Linux, `%LOCALAPPDATA%\vms-monitor-agent\vms-monitor-agent.exe` trên Windows).
+Nếu gặp `command not found`, mở cửa sổ dòng lệnh mới hoặc dùng đường dẫn đầy đủ (`~/.local/bin/vms-monitor-agent` trên Linux, `%LOCALAPPDATA%\vms-monitor-agent\vms-monitor-agent.exe` trên Windows).
 </Info>
 
 ---
 
 ## Cập nhật agent
 
-Chạy lại lệnh cài đặt:
+Chạy lại lệnh cài đặt trên hệ điều hành tương ứng.
 
 - **Linux**:
   ```bash
   curl -fsSL "<agent.sh link>" | sh
   ```
-  Script so sánh phiên bản và hỏi trước khi thay binary.
+  Tập lệnh đối chiếu phiên bản và yêu cầu xác nhận trước khi thay tệp thực thi.
   
-  Nếu đã ở bản mới nhất, script báo `already current`:
+  Nếu đã cài phiên bản mới nhất, tập lệnh hiển thị `already current`.
 
   ![Chạy lại lệnh cài khi agent đã ở bản mới nhất](/images/agent-install/07-update.png)
 
@@ -157,7 +157,7 @@ Chạy lại lệnh cài đặt:
 
 ## Gỡ cài đặt agent
 
-Chạy `uninstall` từ binary, hoặc tải lại script kèm `uninstall`:
+Chạy lệnh `uninstall` từ tệp thực thi hoặc dùng tham số `uninstall` khi chạy lại tập lệnh cài đặt.
 
 - **Linux**:
   ```bash
@@ -179,9 +179,9 @@ Chạy `uninstall` từ binary, hoặc tải lại script kèm `uninstall`:
 
 ---
 
-## Troubleshooting thường gặp
+## Xử lý sự cố cài đặt
 
 | Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
-| Agent start fail ngay | Thiếu ingress URL/API key | Kiểm tra log agent để xem lỗi chi tiết |
-| `401`/auth blocked | API key sai hoặc bị rotate | Lấy key mới từ VMS Master và chạy lại script |
+| Agent không khởi động được | Thiếu URL tiếp nhận dữ liệu hoặc khóa API | Xem nhật ký của agent để xác định tham số còn thiếu |
+| `401` khi xác thực | Khóa API không hợp lệ hoặc đã được thay thế | Lấy khóa mới từ VMS Master và chạy lại tập lệnh cài đặt |

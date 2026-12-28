@@ -5,11 +5,11 @@ description: 'Monitor TLS certificate expiry'
 
 ## Description
 
-The `tls_cert` probe connects to a host via TLS, reads the leaf certificate, and calculates days remaining before expiry. Supports warning and critical thresholds.
+The `tls_cert` probe connects over TLS and reads the server certificate to calculate the days until expiration. It supports warning and critical thresholds.
 
-Certificate verification is intentionally disabled — the probe reads expired or self-signed certificates to report accurate days remaining.
+The probe bypasses certificate verification so it can report the expiration date of self-signed and expired certificates.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -29,7 +29,7 @@ If both `warningDays` and `criticalDays` are > 0, `criticalDays` must be ≤ `wa
 |---|---|---|---|
 | `vms.tls_cert.days_remaining` | gauge | days | Days until cert expiry. `-1` if TLS handshake failed |
 
-## Example config
+## Configuration examples
 
 ```json
 {

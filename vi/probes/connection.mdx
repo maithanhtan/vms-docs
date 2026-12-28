@@ -1,6 +1,6 @@
 ---
 title: 'Probe: connection'
-description: 'Kiểm tra số lượng connection trên host theo filter'
+description: 'Đếm kết nối mạng trên máy chủ theo các bộ lọc cấu hình'
 ---
 
 <Warning>
@@ -9,39 +9,39 @@ Probe này đang trong kế hoạch phát triển.
 
 ## Mô tả
 
-Probe `connection` đọc bảng connection của host (không mở connection mới) và đếm số entry match các filter được cấu hình. Hỗ trợ filter theo process, endpoint, protocol và state.
+Probe `connection` đọc bảng kết nối hiện có và đếm các mục khớp với bộ lọc. Có thể lọc theo tiến trình, điểm cuối, giao thức và trạng thái.
 
-Yêu cầu platform adapter `ConnAdapter`. Nếu dùng filter `processName`/`processPath`, cần quyền đọc `/proc/[pid]/fd` của process khác (root hoặc `CAP_SYS_PTRACE`).
+Cần `ConnAdapter`. Bộ lọc `processName`/`processPath` cần quyền đọc `/proc/[pid]/fd` của tiến trình khác thông qua tài khoản root hoặc quyền `CAP_SYS_PTRACE`.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"connection"` |
-| `name` | `string` | Có | — | Tên nhận diện cho probe (dùng trong message và log) |
+| `name` | `string` | Có | — | Tên định danh probe trong thông báo và nhật ký. |
 | `description` | `string` | Không | — | Mô tả mục đích kiểm tra |
-| `processName` | `string` | Không | — | Lọc theo tên process. Cần `CAP_SYS_PTRACE` trên Linux |
-| `processPath` | `string` | Không | — | Lọc theo đường dẫn executable. Cần `CAP_SYS_PTRACE` trên Linux |
-| `localAddress` | `string` | Không | — | Lọc theo local IP address |
-| `localPort` | `int` | Không | — | Lọc theo local port |
-| `remoteAddress` | `string` | Không | — | Lọc theo remote IP address |
-| `remotePort` | `int` | Không | — | Lọc theo remote port |
-| `protocol` | `string` | Không | — | Lọc theo protocol: `"tcp"` hoặc `"udp"` |
-| `states` | `string[]` | Không | — | Lọc theo connection state (ví dụ `["ESTABLISHED", "LISTEN"]`) |
-| `minCount` | `int` | Không | `1` | Số connection tối thiểu. count < minCount → `down` |
-| `maxCount` | `int` | Không | — | Số connection tối đa. count > maxCount → `warning` |
+| `processName` | `string` | Không | — | Lọc theo tên tiến trình. Trên Linux cần quyền `CAP_SYS_PTRACE`. |
+| `processPath` | `string` | Không | — | Lọc theo đường dẫn tệp thực thi. Trên Linux cần quyền `CAP_SYS_PTRACE`. |
+| `localAddress` | `string` | Không | — | Lọc theo địa chỉ IP cục bộ. |
+| `localPort` | `int` | Không | — | Lọc theo cổng cục bộ. |
+| `remoteAddress` | `string` | Không | — | Lọc theo địa chỉ IP từ xa. |
+| `remotePort` | `int` | Không | — | Lọc theo cổng từ xa. |
+| `protocol` | `string` | Không | — | Lọc theo giao thức `"tcp"` hoặc `"udp"`. |
+| `states` | `string[]` | Không | — | Lọc theo trạng thái kết nối, chẳng hạn `["ESTABLISHED", "LISTEN"]`. |
+| `minCount` | `int` | Không | `1` | Số kết nối tối thiểu. Dưới ngưỡng này, trạng thái là `down`. |
+| `maxCount` | `int` | Không | — | Số kết nối tối đa. Vượt ngưỡng này, trạng thái là `warning`. |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Mô tả |
 |---|---|---|---|
 | `vms.connection.status` | status | — | `up`, `down` hoặc `warning` |
-| `vms.connection.count` | gauge | — | Số connection match |
-| `vms.agent.permission_missing` | gauge | — | Emit khi `processName`/`processPath` được cấu hình nhưng thiếu `CAP_SYS_PTRACE` |
+| `vms.connection.count` | gauge | — | Số kết nối khớp bộ lọc. |
+| `vms.agent.permission_missing` | gauge | — | Ghi khi cấu hình `processName`/`processPath` nhưng thiếu quyền `CAP_SYS_PTRACE`. |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
-**Kiểm tra nginx có connection tới DB:**
+**Kiểm tra kết nối từ nginx đến cơ sở dữ liệu**
 
 ```json
 {
@@ -54,7 +54,7 @@ Yêu cầu platform adapter `ConnAdapter`. Nếu dùng filter `processName`/`pro
 }
 ```
 
-**Kiểm tra số connection LISTEN trên port:**
+**Đếm kết nối ở trạng thái LISTEN trên một cổng**
 
 ```json
 {
@@ -69,6 +69,6 @@ Yêu cầu platform adapter `ConnAdapter`. Nếu dùng filter `processName`/`pro
 
 ## Lưu ý
 
-- Probe **không mở** connection mới — chỉ đọc bảng connection hiện có của host.
-- Khi thiếu `CAP_SYS_PTRACE`, filter `processName`/`processPath` match 0 vì agent không thể attribute socket tới PID. Probe emit `vms.agent.permission_missing{capability=CAP_SYS_PTRACE}` để gap hiển thị.
-- Tất cả filter là AND logic — connection phải match **tất cả** filter được cấu hình.
+- Probe chỉ đọc bảng kết nối của máy chủ.
+- Khi thiếu `CAP_SYS_PTRACE`, bộ lọc `processName`/`processPath` trả về 0 do agent không thể xác định PID của socket. Probe ghi `vms.agent.permission_missing{capability=CAP_SYS_PTRACE}` để báo thiếu quyền.
+- Kết nối phải khớp với tất cả bộ lọc đã cấu hình.

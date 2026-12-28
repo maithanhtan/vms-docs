@@ -1,15 +1,15 @@
 ---
 title: 'Probe: host_resource'
-description: 'Collect CPU, memory, disk, disk IO, and network metrics from the host'
+description: 'Collect host CPU, memory, disk usage, disk I/O, and network metrics'
 ---
 
 ## Description
 
-The `host_resource` probe collects host-level resource metrics: CPU usage, memory usage, disk utilization, disk I/O, and network traffic. This is a pure collector — it emits gauge/counter metrics only, no check result.
+The `host_resource` probe collects CPU, memory, disk usage, disk I/O, and network traffic metrics. It reports gauges and counters.
 
-Requires the `HostAdapter` platform adapter — supported on Linux and Windows only. If the adapter is unavailable on the current platform, the probe is skipped at construction.
+Requires `HostAdapter` on Linux or Windows. The agent skips the probe during initialization if the adapter is unavailable.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@ Requires the `HostAdapter` platform adapter — supported on Linux and Windows o
 | `networkInterfaces` | `string[]` | No | all interfaces | Network interfaces to monitor. Empty = all |
 
 <Warning>
-At least one `collect*` flag must be enabled, otherwise the probe fails at construction.
+Enable at least one `collect*` flag for the probe to initialize.
 </Warning>
 
 ## Metrics
@@ -44,7 +44,7 @@ At least one `collect*` flag must be enabled, otherwise the probe fails at const
 | `vms.host.network.tx_drops` | counter | — | `iface` | `collectNetwork = true` |
 | `vms.host.uptime_seconds` | gauge | seconds | — | Always collected when supported |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -60,7 +60,7 @@ At least one `collect*` flag must be enabled, otherwise the probe fails at const
 }
 ```
 
-**Minimal config:**
+**Minimal configuration**
 
 ```json
 {
@@ -72,5 +72,5 @@ At least one `collect*` flag must be enabled, otherwise the probe fails at const
 
 ## Notes
 
-- If one metric family fails (e.g. nonexistent disk mount), the probe continues collecting other families and reports `degraded` status rather than failing entirely.
-- Counter metrics (disk I/O, network) are cumulative since boot — downstream computes rates by differencing consecutive samples.
+- If a metric group fails, such as when a disk mount is unavailable, the probe continues collecting the other groups and reports `degraded`.
+- Disk I/O and network counters accumulate from system startup. Calculate rates from consecutive samples.

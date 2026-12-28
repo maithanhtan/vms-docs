@@ -1,35 +1,35 @@
 ---
 title: 'Probe: host_resource'
-description: 'Thu thập metric CPU, memory, disk, disk IO và network của host'
+description: 'Thu thập chỉ số CPU, bộ nhớ, ổ đĩa, I/O và lưu lượng mạng của máy chủ'
 ---
 
 ## Mô tả
 
-Probe `host_resource` thu thập metric tài nguyên hệ thống của host: CPU, memory, disk usage, disk I/O và network traffic. Đây là probe collector thuần — chỉ emit metric gauge/counter, không tạo check result.
+Probe `host_resource` thu thập chỉ số CPU, bộ nhớ, mức sử dụng ổ đĩa, I/O và lưu lượng mạng. Probe ghi chỉ số tức thời và bộ đếm tích lũy.
 
-Yêu cầu platform adapter `HostAdapter` — chỉ hỗ trợ trên Linux và Windows (có adapter). Nếu adapter không khả dụng trên platform hiện tại, probe sẽ bị skip khi khởi tạo.
+Cần bộ điều hợp `HostAdapter` trên Linux hoặc Windows. Agent bỏ qua probe khi khởi tạo nếu nền tảng không có bộ điều hợp này.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"host_resource"` |
-| `collectCpu` | `bool` | Không | `false` | Bật thu thập CPU usage percent |
-| `collectMemory` | `bool` | Không | `false` | Bật thu thập memory usage percent |
-| `collectDisk` | `bool` | Không | `false` | Bật thu thập disk usage percent theo mount point |
-| `collectDiskIo` | `bool` | Không | `false` | Bật thu thập disk read/write bytes theo device |
-| `collectNetwork` | `bool` | Không | `false` | Bật thu thập network rx/tx bytes, errors, drops theo interface |
-| `diskMounts` | `string[]` | Không | tất cả mount | Danh sách mount point cần theo dõi disk usage. Nếu để trống, thu thập tất cả |
-| `diskDevices` | `string[]` | Không | tất cả device | Danh sách disk device cần theo dõi I/O. Nếu để trống, thu thập tất cả block device thực (bỏ qua loop/ram) |
-| `networkInterfaces` | `string[]` | Không | tất cả interface | Danh sách network interface cần theo dõi. Nếu để trống, thu thập tất cả |
+| `collectCpu` | `bool` | Không | `false` | Thu thập phần trăm CPU sử dụng. |
+| `collectMemory` | `bool` | Không | `false` | Thu thập phần trăm bộ nhớ sử dụng. |
+| `collectDisk` | `bool` | Không | `false` | Thu thập phần trăm ổ đĩa sử dụng theo điểm gắn. |
+| `collectDiskIo` | `bool` | Không | `false` | Thu thập số byte đọc và ghi theo thiết bị lưu trữ. |
+| `collectNetwork` | `bool` | Không | `false` | Thu thập số byte gửi, nhận, số lỗi và số gói bị loại theo giao diện mạng. |
+| `diskMounts` | `string[]` | Không | tất cả mount | Danh sách điểm gắn cần giám sát mức sử dụng ổ đĩa. Bỏ trống để thu thập tất cả. |
+| `diskDevices` | `string[]` | Không | tất cả device | Danh sách thiết bị lưu trữ cần theo dõi I/O. Nếu bỏ trống, probe thu thập từ tất cả thiết bị khối thực và bỏ qua thiết bị loop/ram. |
+| `networkInterfaces` | `string[]` | Không | tất cả interface | Danh sách giao diện mạng cần theo dõi. Bỏ trống để thu thập tất cả. |
 
 <Warning>
-Phải bật ít nhất một flag `collect*`, nếu không probe sẽ báo lỗi khi khởi tạo.
+Bật ít nhất một tùy chọn `collect*` để probe có thể khởi tạo.
 </Warning>
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Labels | Điều kiện |
+| Chỉ số | Kiểu | Đơn vị | Nhãn | Điều kiện |
 |---|---|---|---|---|
 | `vms.host.cpu.usage_percent` | gauge | percent | — | `collectCpu = true` |
 | `vms.host.memory.usage_percent` | gauge | percent | — | `collectMemory = true` |
@@ -42,9 +42,9 @@ Phải bật ít nhất một flag `collect*`, nếu không probe sẽ báo lỗ
 | `vms.host.network.rx_drops` | counter | — | `iface` | `collectNetwork = true` |
 | `vms.host.network.tx_errors` | counter | — | `iface` | `collectNetwork = true` |
 | `vms.host.network.tx_drops` | counter | — | `iface` | `collectNetwork = true` |
-| `vms.host.uptime_seconds` | gauge | seconds | — | Luôn thu thập nếu adapter hỗ trợ |
+| `vms.host.uptime_seconds` | gauge | seconds | — | Thu thập nếu bộ điều hợp hỗ trợ. |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
 ```json
 {
@@ -60,7 +60,7 @@ Phải bật ít nhất một flag `collect*`, nếu không probe sẽ báo lỗ
 }
 ```
 
-**Config tối thiểu:**
+**Cấu hình tối thiểu**
 
 ```json
 {
@@ -72,5 +72,5 @@ Phải bật ít nhất một flag `collect*`, nếu không probe sẽ báo lỗ
 
 ## Lưu ý
 
-- Nếu một metric family lỗi (ví dụ disk mount không tồn tại), probe tiếp tục thu thập các family khác và báo trạng thái `degraded` thay vì fail hoàn toàn.
-- Counter metric (disk I/O, network) là tích lũy từ lúc boot — downstream sẽ tính rate bằng cách so sánh 2 mẫu liên tiếp.
+- Khi không thu thập được một nhóm chỉ số, chẳng hạn do điểm gắn ổ đĩa không tồn tại, probe tiếp tục thu thập các nhóm còn lại và ghi trạng thái `degraded`.
+- Bộ đếm I/O ổ đĩa và lưu lượng mạng tích lũy từ lúc máy khởi động. Tốc độ được tính từ hai mẫu liên tiếp.

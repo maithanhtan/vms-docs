@@ -1,27 +1,27 @@
 ---
 title: 'Probe: process_mon'
-description: 'Monitor running processes with count, CPU/memory, and per-process detail'
+description: 'Monitor process counts, CPU usage, and memory usage'
 ---
 
 ## Description
 
-The `process_mon` probe monitors running processes on the host, counting matches and optionally collecting aggregate or per-process CPU/memory detail. Matching is by process name (glob, case-insensitive) with an optional executable path filter.
+The `process_mon` probe counts matching processes and can collect CPU and memory usage in aggregate or per process. It matches names against a case-insensitive glob and can also filter by executable path.
 
 Requires the `ProcessAdapter` platform adapter.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `type` | `string` | Yes | — | Must be `"process_mon"` |
 | `processName` | `string` | Yes | — | Process name glob pattern. Case-insensitive. Supports `*`, `?`, `[` |
-| `executablePath` | `string` | No | — | Full executable path to narrow match (ANDed with processName). Exact match |
-| `minCount` | `int` | No | `1` | Minimum process count. count < minCount → `down` |
-| `maxCount` | `int` | No | — | Maximum process count. count > maxCount → `warning` |
-| `collectCpuMemory` | `bool` | No | `false` | Collect aggregate CPU% and memory bytes across all matched processes |
+| `executablePath` | `string` | No | — | Full executable path. The process must match both the name pattern and the exact path. |
+| `minCount` | `int` | No | `1` | Minimum process count. A lower count produces `down`. |
+| `maxCount` | `int` | No | — | Maximum process count. A higher count produces `warning`. |
+| `collectCpuMemory` | `bool` | No | `false` | Collect combined CPU and memory usage across matching processes. |
 | `collectPerProcess` | `bool` | No | `false` | Collect per-process detail (CPU, RSS, VMS, threads, FDs, disk I/O, uptime) |
-| `collectConnections` | `bool` | No | = `collectPerProcess` | Collect open connection count per matched PID. Needs `ConnAdapter` |
-| `maxProcesses` | `int` | No | `20` | Cap on per-process detail emission (busiest-by-CPU kept) |
+| `collectConnections` | `bool` | No | = `collectPerProcess` | Count open connections for each matching PID. Requires `ConnAdapter`. |
+| `maxProcesses` | `int` | No | `20` | Maximum number of per-process metric records. Processes with the highest CPU usage take priority. |
 
 ## Metrics
 
@@ -41,7 +41,7 @@ Requires the `ProcessAdapter` platform adapter.
 | `vms.process.uptime_seconds` | gauge | seconds | `pid`, `name`, `user` | `collectPerProcess = true` |
 | `vms.process.num_connections` | gauge | — | `pid`, `name`, `user` | `collectConnections = true` |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -54,5 +54,5 @@ Requires the `ProcessAdapter` platform adapter.
 
 ## Notes
 
-- The legacy `commandLinePattern` regex selector has been **removed** — use `processName` glob instead.
-- When `collectPerProcess = true` and matches exceed `maxProcesses`, only the busiest processes (highest CPU%) are kept.
+- Use a `processName` glob in place of the retired `commandLinePattern` regular expression selector.
+- When `collectPerProcess = true` and matching processes exceed `maxProcesses`, the probe retains those with the highest CPU usage.

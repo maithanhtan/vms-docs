@@ -1,88 +1,88 @@
 ---
 title: 'Troubleshooting'
-description: 'Troubleshoot VMS operations issues'
+description: 'Diagnose issues with VMS Master, agents, dashboards, alerts, and readiness checks'
 ---
 
 <div style={{ width: '100%', height: 4, marginBottom: 24, borderRadius: 2, background: 'rgba(0,0,0,0.08)' }}>
   <div style={{ width: '100%', height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-light) 50%, var(--accent-dark) 100%)' }} />
 </div>
 
-Use this page for VMS master, VMS agent collector, dashboard, alerting, and synthetic/readiness issues. The goal is to triage quickly by layer: Infrastructure -> Service -> User -> Business Flow, then route to the right owner.
+Use this guide to diagnose issues with VMS Master, agent collectors, dashboards, alerts, and synthetic or readiness checks. Identify the affected monitoring layer before escalating to the responsible team.
 
-## Fast triage rules
+## Diagnose an incident
 
 <Steps>
-  <Step title="Identify impact scope">
-    Check whether the issue affects one host/service, one collector, one dashboard, or the whole VMS master.
+  <Step title="Identify the scope of impact">
+    Determine whether the incident affects a single host, service, agent, dashboard, or the entire VMS Master deployment.
   </Step>
-  <Step title="Check freshness">
-    Compare last metric time, last heartbeat, alert timestamp, and active maintenance windows.
+  <Step title="Compare timestamps">
+    Compare the latest metric and heartbeat timestamps with the alert time and active maintenance windows.
   </Step>
-  <Step title="Locate the layer">
-    Classify the issue as Infrastructure, Service, User check, or Business Flow to avoid routing it to the wrong owner.
+  <Step title="Identify the affected monitoring layer">
+    Classify the incident as infrastructure, service, user, or business flow to identify the responsible team.
   </Step>
-  <Step title="Verify inventory">
-    Check `system`, `environment`, `service`, `owner`, `criticality`, and `scope` tags before declaring missing data.
+  <Step title="Check the resource inventory">
+    Verify the `system`, `environment`, `service`, `owner`, `criticality`, and `scope` labels before assessing missing data.
   </Step>
-  <Step title="Escalate with evidence">
-    Include collector id, host, service, dashboard, alert id, timestamp, and related logs when escalating.
+  <Step title="Escalate with diagnostic details">
+    Include the agent ID, host, service, dashboard, alert ID, timestamps, and relevant logs.
   </Step>
 </Steps>
 
-## Collector does not send data
+## Agent fails to send data
 
-| Symptom | Common cause | Fix |
+| Symptom | Common cause | Resolution |
 |---|---|---|
-| Master sees no heartbeat | Agent stopped, wrong API key, wrong ingest URL | Check the agent is running, the API key in CONFIG, DNS, TLS, and ingest URL |
-| Heartbeat exists but metrics are empty | No collection probe enabled or missing read permission | Check the probe (e.g. `host_resource`) on the Dashboard and read permissions |
-| Data appears intermittently | Unstable network, firewall idle timeout, retry too low | Check egress to master, increase retry/backoff and keepalive |
-| Only one service check is missing | Wrong process name, port, or health path | Compare inventory with the real process and test port from collector |
-| Duplicate agent | Two agents running on the same host | Keep one agent per host; remove the extra one with `uninstall` |
+| VMS Master receives no heartbeat | The agent is stopped or the API key or ingest URL is incorrect | Check the agent process, API key in the configuration, DNS resolution, TLS, and ingest URL |
+| Heartbeats arrive but metrics are missing | The collection probe is disabled or lacks read access | Check the probe configuration, for example `host_resource`, in VMS Dashboard and confirm read access |
+| Data arrives intermittently | Unstable network, firewall idle timeout, or insufficient retries | Check outbound connectivity to VMS Master and review retry, backoff, and keepalive settings |
+| Only one service check is missing | The process name, port, or health check path is incorrect | Compare the inventory with the running process and test the port from the agent host |
+| Duplicate agents | Two agents run on the same host | Keep one agent per host and remove the other with `uninstall` |
 
 ## Dashboard is stale or missing data
 
-| Symptom | Common cause | Fix |
+| Symptom | Common cause | Resolution |
 |---|---|---|
-| Dashboard is not updating | Slow ingest queue, slow time-series store, wrong query range | Check master health, ingest queue, time range, and collector timestamp |
-| One host group is missing | Missing tag or wrong environment/system tag | Standardize tags and refresh inventory |
-| KPI/SLA is wrong | Service lacks criticality or owner metadata | Add metadata and rerun aggregation |
-| Topology edge is missing | Connection check is not defined or dependency was renamed | Update connection inventory and remap source/target |
+| Dashboard fails to update | Ingestion or time-series storage is slow, or the query time range is incorrect | Check VMS Master health, the ingestion queue, the query time range, and agent timestamps |
+| One group of hosts is missing | An environment or system label is missing or incorrect | Normalize the labels and refresh the inventory |
+| KPI/SLA is incorrect | The service lacks criticality or owner metadata | Add the metadata and rerun the aggregation |
+| A connection edge is missing from the topology | The connection check is undefined or a dependency was renamed | Update the connection inventory and remap the source and destination |
 
-## Alert noise
+## Repeated or misrouted alerts
 
-| Symptom | Common cause | Fix |
+| Symptom | Common cause | Resolution |
 |---|---|---|
-| Alert flaps repeatedly | Threshold too tight, retry too low, timeout too short | Increase retry, use debounce, tune threshold from baseline |
-| Alert fires during maintenance | Maintenance window missing or tag does not match | Create maintenance window by `system/environment/service` |
-| Alert goes to wrong owner | Owner tag is wrong or routing rule is too broad | Fix owner tag and split rules by system/service |
-| Too many Low alerts | Alerts are not grouped or suppressed | Group alerts by service and suppress secondary symptoms |
+| Alert repeatedly changes state | A threshold is too tight, retries are too few, or the timeout is too short | Increase retries, apply a debounce interval, and tune thresholds against baseline data |
+| Alert triggers during maintenance | A maintenance window is missing or its labels do not match | Configure a maintenance window for `system/environment/service` |
+| Alert reaches the wrong team | The owner label is incorrect or the routing rule is too broad | Correct the owner label and separate rules by system or service |
+| Too many low-severity alerts | Alerts are neither grouped nor suppressed | Group alerts by service and suppress alerts for secondary symptoms |
 
 ## Service health check fails
 
-| Symptom | Common cause | Fix |
+| Symptom | Common cause | Resolution |
 |---|---|---|
-| TCP fails | Service down, port changed, firewall blocked | Check process, listen port, and firewall from collector node |
-| HTTP health fails | Wrong health path, unexpected status code, TLS problem | Check URL, method, expected status, certificate, and proxy |
-| Latency increases | Slow network, dependency timeout, overloaded host | Compare network, CPU, memory, disk IO, and downstream checks |
-| Process check fails | Process name changed after deployment | Update process matcher for the new release |
+| TCP connection fails | The service has stopped, the port changed, or the firewall blocks the connection | Check the process, listening port, and firewall from the agent host |
+| HTTP health check fails | The health check path is incorrect, the status code differs from the expected value, or TLS fails | Check the URL, method, expected status code, certificate, and proxy |
+| Latency increases | A slow network, dependency timeout, or overloaded host | Compare network, CPU, memory, disk I/O, and dependency check results |
+| Process check fails | The process name changed after deployment | Update the process matcher for the new version |
 
 ## Pre-market readiness fails
 
 | Step | Check |
 |---|---|
-| 1 | Identify failing step: host, service, dependency, synthetic, or report delivery |
-| 2 | Check whether maintenance or deployment happened before 08:30 |
-| 3 | Compare Overall dashboard with the related system dashboard |
-| 4 | Rerun the check manually from collector or probe node when needed |
-| 5 | Send a report with pass/fail state, owner, and next action |
+| 1 | Identify the failing step among host, service, dependency, synthetic check, and report delivery |
+| 2 | Confirm whether maintenance or deployment occurred before 08:30 |
+| 3 | Compare the Overall dashboard with the affected system dashboard |
+| 4 | Rerun the check manually from the agent or probe host if needed |
+| 5 | Report the pass or fail result, the responsible team, and the next action |
 
 ## Information to include for support
 
 | Information | Example |
 |---|---|
 | Agent | Hostname, version, environment |
-| Target | Affected system/service/dependency |
-| Timestamp | Start time and last metric time |
-| Dashboard | Dashboard name, panel, query range |
-| Alert | Alert id, severity, owner, routing channel |
-| Log | Collector log, master ingest log, or synthetic run log |
+| Target | Affected system, service, or dependency |
+| Timestamp | Incident start time and timestamp of the last metric |
+| Dashboard | Dashboard name, panel, and query time range |
+| Alert | Alert ID, severity, owner, and notification channel |
+| Logs | Agent logs, VMS Master ingestion logs, or synthetic run logs |

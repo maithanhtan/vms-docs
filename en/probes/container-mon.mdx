@@ -1,6 +1,6 @@
 ---
 title: 'Probe: container_mon'
-description: 'Monitor Docker / Docker Swarm containers'
+description: 'Monitor containers in Docker and Docker Swarm'
 ---
 
 <Warning>
@@ -9,18 +9,18 @@ This probe is on the development roadmap.
 
 ## Description
 
-The `container_mon` probe monitors Docker and Docker Swarm containers via the Docker Engine API (HTTP over unix socket). Tracks running state, restart count, and optional CPU/memory stats.
+The `container_mon` probe uses the Docker Engine API over a Unix socket. It tracks whether containers are running, how many times they restart, and optionally their CPU and memory usage.
 
-Build tag `vms_heavy`.
+Requires a build with the `vms_heavy` tag.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `type` | `string` | Yes | — | Must be `"container_mon"` |
 | `runtime` | `string` | Yes | — | `"docker"` or `"docker_swarm"` |
 | `runtimeEndpoint` | `string` | No | `/var/run/docker.sock` | Docker socket path |
-| `containerNamePattern` | `string` | No | — | Regex to match container names. Empty = all |
+| `containerNamePattern` | `string` | No | — | Regular expression for filtering container names. Leave blank to match all containers. |
 | `serviceName` | `string` | No | — | Docker Swarm service name |
 | `collectStats` | `bool` | No | `false` | Collect CPU% and memory for running containers |
 
@@ -34,7 +34,7 @@ Build tag `vms_heavy`.
 | `vms.container_mon.memory_bytes` | gauge | bytes | `container` | Memory usage |
 | `vms.container_mon.memory_percent` | gauge | percent | `container` | Memory usage % |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -47,6 +47,6 @@ Build tag `vms_heavy`.
 
 ## Notes
 
-- Max **50 containers** matched per run.
-- Docker socket unreachable → status `unknown`, emits `vms.agent.permission_missing{capability=docker.sock}`.
-- Build tag `vms_heavy` — not in default agent package.
+- Each run processes up to **50 matching containers** to limit request volume and the number of metric series.
+- If the Docker socket is unreachable, the probe reports `unknown` and records `vms.agent.permission_missing{capability=docker.sock}`.
+- The default agent package excludes this probe. Use a build with the `vms_heavy` tag.

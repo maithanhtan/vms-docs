@@ -14,65 +14,65 @@ mode: 'wide'
   <div style={{ width: '25%', height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-light) 50%, var(--accent-dark) 100%)' }} />
 </div>
 
-Vero Monitor Service (VMS) là bộ tài liệu triển khai và vận hành hệ thống giám sát end-to-end cho hạ tầng, service, trải nghiệm người dùng và business flow.
+Vero Monitor Service (VMS) giám sát hạ tầng, dịch vụ, trải nghiệm người dùng và luồng nghiệp vụ. Tài liệu này hướng dẫn triển khai và vận hành hệ thống.
 
 <CardGroup cols={3}>
   <Card title="VMS Master" icon="server">
-    Thiết lập control plane trung tâm cho dashboard, alert, synthetic check, topology, lưu trữ metric và phân quyền vận hành.
+    Thiết lập mặt phẳng điều khiển trung tâm để quản lý dashboard, cảnh báo, kiểm tra tổng hợp, sơ đồ kết nối, lưu trữ chỉ số và phân quyền vận hành.
   </Card>
-  <Card title="Agent Collector" icon="satellite-dish">
-    Triển khai collector gần hệ thống cần theo dõi để thu thập host metric, process, port, service health và connection.
+  <Card title="Agent thu thập" icon="satellite-dish">
+    Triển khai agent gần hệ thống được giám sát để thu thập chỉ số máy chủ, tiến trình, cổng mạng, trạng thái dịch vụ và kết nối.
   </Card>
-  <Card title="Troubleshooting" icon="screwdriver-wrench">
-    Chuẩn hoá cách xử lý collector mất kết nối, dashboard stale, alert noise, pre-market check fail và lỗi health check.
+  <Card title="Xử lý sự cố" icon="screwdriver-wrench">
+    Xử lý tình trạng mất kết nối của agent, dashboard chậm cập nhật, cảnh báo lặp lại và kiểm tra dịch vụ hoặc mức độ sẵn sàng trước giờ giao dịch không đạt.
   </Card>
 </CardGroup>
 
-## Mô hình theo dõi 4 tầng
+## Mô hình giám sát bốn tầng
 
 | Tầng | Câu hỏi cần trả lời | Tín hiệu chính | Người dùng chính |
 |---|---|---|---|
-| Infrastructure | Host, container và network có ổn không? | CPU, memory, disk, network, host status, container restart | Infrastructure / Platform |
-| Service | Service hoặc dependency nào không phản hồi? | Process, TCP/HTTP health, service-to-service connection, latency cơ bản | Application / Technical |
-| User | Synthetic check và pre-market readiness có pass không? | Trạng thái từng bước kiểm tra, thời gian chạy, kết quả 8:30 | Operation |
-| Business Flow | Flow nào đang có điểm nghi vấn? | Topology, path health, trạng thái node/edge theo flow | Management / Business owner |
+| Hạ tầng | Máy chủ, container và mạng có hoạt động bình thường không? | CPU, bộ nhớ, ổ đĩa, mạng, trạng thái máy chủ và số lần khởi động lại container | Đội hạ tầng và nền tảng |
+| Dịch vụ | Dịch vụ hoặc thành phần phụ thuộc nào không phản hồi? | Tiến trình, kiểm tra TCP/HTTP, kết nối giữa các dịch vụ và độ trễ | Đội ứng dụng và kỹ thuật |
+| Người dùng | Kết quả kiểm tra tổng hợp và kiểm tra trước giờ giao dịch có đạt yêu cầu không? | Trạng thái từng bước, thời gian thực thi và kết quả kiểm tra lúc 08:30 | Đội vận hành |
+| Luồng nghiệp vụ | Vị trí nào trong luồng cần kiểm tra? | Sơ đồ kết nối và trạng thái các nút, liên kết, đường đi | Quản lý và đơn vị phụ trách nghiệp vụ |
 
 ## Phạm vi triển khai
 
-| Hạng mục | Basic Scope | Advanced Scope |
+| Hạng mục | Phạm vi cơ bản | Phạm vi nâng cao |
 |---|---|---|
-| Infrastructure | Giám sát mức host (host-level monitoring) cho toàn bộ máy chủ và hạ tầng | Giữ nguyên Basic và bổ sung phân tích chuyên sâu khi được phê duyệt |
-| Service | Process, open port, TCP/HTTP probe, dependency connection | DBM, MQM, APM, distributed tracing |
-| User | Synthetic check và pre-market readiness 8:30 | Synthetic web, RUM và post-change verification mở rộng |
-| Business Flow | Dashboard topology dựa trên signal hiện có | Trace, log center và runbook hỗ trợ khoanh vùng sâu hơn |
-| Deliverable | Dashboard, alert catalog, readiness report, handover | Dashboard mở rộng, log/tracing, runbook, advanced observability |
+| Hạ tầng | Giám sát tài nguyên và trạng thái của toàn bộ máy chủ | Bổ sung phân tích chuyên sâu sau khi được phê duyệt |
+| Dịch vụ | Tiến trình, cổng mở, kiểm tra TCP/HTTP và kết nối đến thành phần phụ thuộc | DBM, MQM, APM và truy vết phân tán |
+| Người dùng | Kiểm tra tổng hợp và đánh giá mức độ sẵn sàng trước giờ giao dịch lúc 08:30 | Kiểm tra tổng hợp ứng dụng web, RUM và kiểm tra chuyên sâu sau thay đổi |
+| Luồng nghiệp vụ | Dashboard sơ đồ kết nối dựa trên dữ liệu giám sát hiện có | Truy vết, nhật ký tập trung và quy trình xử lý để khoanh vùng sự cố |
+| Hạng mục bàn giao | Dashboard, danh mục cảnh báo, báo cáo sẵn sàng và tài liệu bàn giao | Dashboard mở rộng, nhật ký, truy vết, quy trình xử lý và khả năng quan sát nâng cao |
 
 ## Thành phần VMS
 
 | Thành phần | Vai trò |
 |---|---|
-| Vero Stack Monitor | Control plane trung tâm cho dashboard, alert, topology và vận hành |
-| Vero Metric Collector | Thu thập host metric, process, service health, connection và custom probe |
-| Vero Dashboard | Hiển thị trạng thái hệ thống tổng thể, metric ứng dụng và KPI/SLA |
-| Vero Alert | Quản lý severity, owner, routing, escalation và maintenance window |
-| Vero Synthetic Engine | Chạy synthetic check định kỳ, readiness check 8:30 và post-change check |
-| Log Center | Gom, index và tra cứu log khi thuộc scope nâng cao |
-| Vero Tracing / APM / RUM | Bổ sung root cause analysis khi hệ thống đã được instrument |
-| Vero Runbook Engine | Workflow Request -> Approve -> Bot Execute cho action đã được phê duyệt |
+| Vero Stack Monitor | Mặt phẳng điều khiển trung tâm cho dashboard, cảnh báo, sơ đồ kết nối và vận hành |
+| Vero Metric Collector | Thu thập chỉ số máy chủ, tiến trình, trạng thái dịch vụ, kết nối và kết quả từ probe tùy chỉnh |
+| Vero Dashboard | Hiển thị trạng thái hệ thống, chỉ số ứng dụng và KPI/SLA |
+| Vero Alert | Quản lý mức độ nghiêm trọng, đơn vị phụ trách, chuyển tiếp thông báo, chuyển cấp xử lý và khung giờ bảo trì |
+| Vero Synthetic Engine | Chạy kiểm tra tổng hợp định kỳ, kiểm tra mức độ sẵn sàng lúc 08:30 và kiểm tra sau thay đổi |
+| Log Center | Thu thập, lập chỉ mục và tra cứu nhật ký trong phạm vi nâng cao |
+| Vero Tracing / APM / RUM | Hỗ trợ phân tích nguyên nhân gốc khi hệ thống đã tích hợp công cụ thu thập tín hiệu |
+| Vero Runbook Engine | Tiếp nhận yêu cầu, phê duyệt và thực thi tự động các thao tác đã được phê duyệt |
 
 ## Cách đọc tài liệu
 
 <Steps>
-  <Step title="Nắm scope VMS">
-    Bắt đầu ở trang tổng quan để hiểu 4 tầng monitoring, thành phần VMS và phạm vi Basic/Advanced.
+  <Step title="Xác định phạm vi giám sát">
+    Dùng phần tổng quan để xác định các tầng giám sát, thành phần hệ thống và phạm vi triển khai.
   </Step>
-  <Step title="Setup VMS master">
-    Dùng guideline master để chuẩn bị namespace, storage, secrets, ingress, dashboard, alert và readiness job.
+  <Step title="Triển khai VMS Master">
+    Chuẩn bị namespace, lưu trữ, Secret, Ingress, dashboard, cảnh báo và tác vụ kiểm tra mức độ sẵn sàng theo hướng dẫn triển khai VMS Master.
   </Step>
-  <Step title="Setup agent collector">
-    Dùng guideline collector để triển khai agent gần host/service, gắn tag chuẩn và xác nhận dữ liệu lên master.
+  <Step title="Triển khai agent thu thập">
+    Cài agent gần hệ thống được giám sát, áp dụng bộ nhãn quy định và xác nhận dữ liệu đến VMS Master.
   </Step>
   <Step title="Xử lý sự cố">
-    Dùng troubleshooting để triage collector, dashboard, alert, synthetic check và connection issue.
+    Tham khảo hướng dẫn xử lý sự cố của agent, dashboard, cảnh báo, kiểm tra tổng hợp và kết nối.
   </Step>
 </Steps>

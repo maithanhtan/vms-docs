@@ -1,39 +1,39 @@
 ---
-title: 'Yêu cầu Firewall'
-description: 'Cấu hình luật firewall và port giao tiếp cho hệ thống VMS'
+title: 'Quy tắc tường lửa'
+description: 'Cổng kết nối và cách kiểm tra lưu lượng giữa các thành phần VMS'
 ---
 
 <div style={{ width: '100%', height: 4, marginBottom: 24, borderRadius: 2, background: 'rgba(0,0,0,0.08)' }}>
   <div style={{ width: '100%', height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-light) 50%, var(--accent-dark) 100%)' }} />
 </div>
 
-Để đảm bảo hệ thống VMS Master và các VMS Agent giao tiếp ổn định, không bị chặn hoặc ngắt kết nối giữa chừng, đội ngũ hạ tầng/vận hành cần cấu hình luật firewall cho phép các cổng kết nối dưới đây.
+Cho phép lưu lượng theo chiều kết nối và cổng quy định để agent, VMS Master và đội vận hành truy cập đúng dịch vụ.
 
-## Bảng luật Firewall chi tiết
+## Cổng cần mở
 
-| Nguồn (Source) | Đích (Destination) | Cổng (Ports) | Mô tả & Mục đích |
+| Nguồn | Đích | Cổng | Mục đích |
 |---|---|---|---|
-| Customer server (Agent) | VMS Server | `31082, 443, 31080, 31081` | API Port để agent gửi metric/log và nhận config từ VMS Server |
-| VMS Server | Internet | `80, 443` | Kết nối ra internet để cài K8s/K3s, pull docker image từ gitlab image repo |
-| Jump/VPN | VMS Server | `31082, 443, 31080, 31081, 22, 16443, 6443` | Kết nối VMS Server để quản trị hệ thống và thực hiện deploy |
+| Máy chủ chạy agent | Máy chủ VMS | `31082, 443, 31080, 31081` | Gửi chỉ số và nhật ký, đồng thời nhận cấu hình từ VMS Master |
+| Máy chủ VMS | Internet | `80, 443` | Cài đặt Kubernetes/K3s và tải ảnh container từ GitLab Container Registry |
+| Máy chủ trung chuyển hoặc VPN | Máy chủ VMS | `31082, 443, 31080, 31081, 22, 16443, 6443` | Truy cập để quản trị và triển khai hệ thống |
 
 <Info>
-Cổng **31082** được cấu hình thay thế cho cổng HTTP 80 mặc định để nâng cao độ bảo mật cho hệ thống.
+Cấu hình triển khai này dùng cổng **31082** thay cho cổng HTTP mặc định 80.
 </Info>
 
-## Hướng dẫn kiểm tra kết nối (Troubleshoot)
+## Kiểm tra kết nối
 
-Nếu gặp sự cố mất kết nối hoặc agent báo lỗi handshake/timeout, hãy kiểm tra cổng dịch vụ theo các bước sau:
+Nếu agent mất kết nối, hết thời gian chờ hoặc báo lỗi bắt tay TLS, hãy kiểm tra từ cả hai đầu kết nối.
 
-### 1. Kiểm tra từ phía Agent (Customer Server)
-Chạy lệnh kiểm tra kết nối telnet hoặc curl tới endpoint của Ingress:
+### 1. Kiểm tra từ máy chủ chạy agent
+Dùng `curl` hoặc Telnet để kiểm tra khả năng kết nối tới Ingress. Tùy chọn `-k` trong ví dụ bỏ qua bước xác thực chứng chỉ TLS.
 ```bash
 # Kiểm tra khả năng kết nối tới port Ingress HTTPS
 curl -k https://ingest.vms.verolabs.co/healthz
 ```
 
-### 2. Kiểm tra từ phía Server chạy Master
-Đảm bảo các cổng NodePort hoặc Ingress Controller đang lắng nghe đúng cổng đã mở:
+### 2. Kiểm tra từ máy chủ chạy VMS Master
+Xác nhận cổng NodePort hoặc Ingress Controller khớp với cổng đã mở trên tường lửa.
 ```bash
 kubectl get svc -n vms
 ```

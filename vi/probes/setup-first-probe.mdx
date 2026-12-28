@@ -1,34 +1,34 @@
 ---
-title: 'Cài đặt Probe đầu tiên'
-description: 'Hướng dẫn cách cấu hình và quản lý probe giám sát trên VMS Agent'
+title: 'Cấu hình probe đầu tiên'
+description: 'Tạo probe giám sát, áp dụng cấu hình và xác minh kết quả trên VMS'
 ---
 
-## Tổng quan cấu hình Probe
+## Phạm vi giám sát
 
-Sau khi cài đặt VMS Agent Collector thành công, bạn có thể bắt đầu cấu hình các Probe (bộ đo) để giám sát tài nguyên host, network port, container, logs, hoặc kiểm tra endpoint dịch vụ.
+Sau khi cài đặt agent thu thập VMS, cấu hình probe để giám sát tài nguyên máy chủ, cổng mạng, container, nhật ký hoặc điểm cuối dịch vụ.
 
-Giao diện quản lý của VMS Dashboard cho phép bạn theo dõi danh sách Agent đang hoạt động, xem chi tiết tình trạng sức khỏe của từng Agent, cũng như quản lý cấu hình các probe tương ứng:
+Trong VMS Dashboard, có thể kiểm tra trạng thái agent và quản lý cấu hình probe của từng agent.
 
-![VMS Agent & Probe Management Dashboard](/images/agent_setup_dashboard.png)
+![Giao diện quản lý agent và probe trong VMS Dashboard](/images/agent_setup_dashboard.png)
 
-## Các bước cấu hình một Probe mới
+## Tạo probe
 
-Để thêm hoặc cập nhật một probe giám sát, bạn thực hiện qua giao diện VMS Dashboard; cấu hình sẽ được đồng bộ xuống Agent.
+Thêm hoặc cập nhật probe trong VMS Dashboard. Agent tải cấu hình mới theo chu kỳ đồng bộ.
 
 <Steps>
-  <Step title="Xác định mục tiêu giám sát (Target)">
-    Xác định host, service hoặc endpoint nào cần giám sát. Ví dụ: Cần kiểm tra HTTP endpoint của web service tại `https://api.verolabs.co/health`.
+  <Step title="Xác định đối tượng giám sát">
+    Chọn máy chủ, dịch vụ hoặc điểm cuối cần kiểm tra. Ví dụ này dùng điểm cuối HTTP `https://api.verolabs.co/health`.
   </Step>
-  <Step title="Chọn loại Probe phù hợp">
-    Dựa vào mục tiêu để chọn loại probe thích hợp trong danh sách:
-    - Sử dụng `host_resource` để đo CPU, RAM, Disk.
-    - Sử dụng `http_check` để giám sát API endpoint.
-    - Sử dụng `check_port` để kiểm tra cổng kết nối (như SSH port 22, database port).
+  <Step title="Chọn loại probe">
+    Chọn loại probe theo đối tượng và dữ liệu cần thu thập.
+    - Dùng `host_resource` để giám sát CPU, bộ nhớ và ổ đĩa.
+    - Dùng `http_check` để kiểm tra điểm cuối HTTP hoặc HTTPS.
+    - Dùng `check_port` để kiểm tra khả năng kết nối cổng TCP, chẳng hạn cổng SSH 22 hoặc cổng cơ sở dữ liệu.
   </Step>
-  <Step title="Khai báo cấu hình (JSON / YAML)">
-    Mỗi probe được khai báo với các thuộc tính cơ bản như mã nhận diện `code`, tên `name`, chu kỳ chạy `intervalSeconds`, và khối `config` riêng của probe đó.
+  <Step title="Khai báo cấu hình JSON hoặc YAML">
+    Khai báo mã định danh `code`, tên hiển thị `name`, chu kỳ chạy `intervalSeconds` và khối `config` dành riêng cho loại probe.
     
-    Ví dụ cấu hình probe giám sát HTTP Check:
+    Ví dụ cấu hình kiểm tra HTTP.
     ```json
     {
       "code": "api-health-check",
@@ -45,31 +45,31 @@ Giao diện quản lý của VMS Dashboard cho phép bạn theo dõi danh sách 
     }
     ```
   </Step>
-  <Step title="Áp dụng và tải lại cấu hình">
-    - Trên VMS Dashboard, nhấn **Save / Apply** để gửi cấu hình xuống Agent.
-    - Agent tự động kéo cấu hình mới sau chu kỳ đồng bộ (`VMS_CONFIG_REFRESH_SECONDS`, thông thường 30–60s) mà không cần restart service.
+  <Step title="Lưu và đồng bộ cấu hình">
+    - Trong VMS Dashboard, chọn **Save / Apply** để lưu cấu hình cho agent.
+    - Agent tải cấu hình theo chu kỳ `VMS_CONFIG_REFRESH_SECONDS`, thường từ 30 đến 60 giây, ngay khi dịch vụ đang chạy.
   </Step>
 </Steps>
 
-## Cách kiểm tra Probe hoạt động thành công hay thất bại
+## Xác minh kết quả kiểm tra
 
-### 1. Kiểm tra trạng thái trên VMS Dashboard
-- **Trạng thái Thành công (Success / Green):** Probe trả về kết quả hợp lệ, các assertion (nếu có) đều pass. Trên dashboard hiển thị dot xanh lá cây (`Green`).
-- **Trạng thái Thất bại (Fail / Red):** Probe không kết nối được hoặc kết quả assertion bị fail (ví dụ: HTTP status trả về 500 thay vì 200). Hệ thống sẽ chuyển trạng thái sang `Red` hoặc cảnh báo `Critical` và gửi cảnh báo (Alert) đến kênh đã cấu hình.
+### 1. Xem trạng thái trong VMS Dashboard
+- **Đạt**. Probe trả về kết quả hợp lệ và mọi điều kiện kiểm tra đều đạt. Dashboard hiển thị chỉ báo màu xanh (`Green`).
+- **Không đạt**. Probe không kết nối được hoặc kết quả sai kỳ vọng, chẳng hạn nhận mã HTTP 500 thay vì 200. Dashboard hiển thị `Red` hoặc `Critical` và chuyển cảnh báo đến kênh đã cấu hình.
 
-### 2. Kiểm tra log trực tiếp trên Host chạy Agent
-Bạn có thể xem journal/log của agent để verify hoạt động gửi nhận cấu hình và kết quả chạy probe:
+### 2. Kiểm tra nhật ký trên máy chạy agent
+Xem nhật ký dịch vụ để xác nhận agent đã nhận cấu hình và thực thi probe.
 
 ```bash
 # Xem log thời gian thực của VMS Agent
 journalctl --user -u vms-monitor-agent -f
 ```
 
-Agent ghi log dạng JSON (slog). Khi khởi động và đồng bộ config, log sẽ tương tự:
+Agent ghi nhật ký JSON bằng slog. Các mục dưới đây minh họa quá trình khởi động và đồng bộ cấu hình.
 ```json
 {"level":"INFO","msg":"starting vms-monitor-agent","version":"v0.9.8"}
 {"level":"INFO","msg":"agent started","agentKey":"web-01/appuser","configVersion":12,"probes":2}
 {"level":"INFO","msg":"agent config applied","version":13,"probes":3}
 ```
 
-Kết quả probe được gom buffer và gửi async tới ingress; chỉ khi gửi lỗi mới xuất hiện log `WARN`/`ERROR` (ví dụ `ingress send failed; will retry`).
+Agent lưu tạm kết quả rồi gửi bất đồng bộ đến Ingress. Khi gửi thất bại, agent ghi `WARN`/`ERROR`, chẳng hạn `ingress send failed; will retry`.

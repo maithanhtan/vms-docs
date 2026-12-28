@@ -1,6 +1,6 @@
 ---
 title: 'Probe: wmi_perf'
-description: 'Chạy WMI query trên Windows'
+description: 'Cấu hình truy vấn chỉ số hiệu năng WMI trên Windows'
 ---
 
 <Warning>
@@ -9,26 +9,26 @@ Probe này đang trong kế hoạch phát triển.
 
 ## Mô tả
 
-Probe `wmi_perf` chạy WMI (Windows Management Instrumentation) query để thu thập performance counter từ Windows host. WMI là API Windows-only — trên non-Windows probe báo unsupported.
+Probe `wmi_perf` được thiết kế để thu thập bộ đếm hiệu năng trên Windows qua Windows Management Instrumentation (WMI). Probe báo không hỗ trợ trên các hệ điều hành khác.
 
-Build tag `vms_heavy`. Execution thực tế (WMI/COM) hiện đang deferred — probe validate config và credential nhưng chưa thực thi query trên Windows.
+Yêu cầu bản dựng có thẻ `vms_heavy`. Hiện probe chỉ kiểm tra cấu hình và thông tin xác thực. Khả năng chạy truy vấn WMI/COM trên Windows đang trong kế hoạch phát triển.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"wmi_perf"` |
-| `host` | `string` | Không | — | Windows host target. Để trống = localhost |
-| `namespace` | `string` | Không | — | WMI namespace (ví dụ `"root\\cimv2"`) |
-| `query` | `string` | Có | — | WMI query (ví dụ `"SELECT PercentProcessorTime FROM Win32_PerfFormattedData_PerfOS_Processor"`) |
-| `usernameSecretRef` | `string` | Không | — | Secret ref cho username. Secret phải set trong env, nếu không probe bị skip |
-| `passwordSecretRef` | `string` | Không | — | Secret ref cho password. Secret phải set trong env, nếu không probe bị skip |
+| `host` | `string` | Không | — | Máy chủ Windows đích. Mặc định là localhost nếu bỏ trống. |
+| `namespace` | `string` | Không | — | Không gian tên WMI, chẳng hạn `"root\\cimv2"`. |
+| `query` | `string` | Có | — | Truy vấn WMI, chẳng hạn `"SELECT PercentProcessorTime FROM Win32_PerfFormattedData_PerfOS_Processor"`. |
+| `usernameSecretRef` | `string` | Không | — | Tham chiếu bí mật đến tên người dùng. Probe bị bỏ qua nếu chưa đặt biến môi trường tương ứng. |
+| `passwordSecretRef` | `string` | Không | — | Tham chiếu bí mật đến mật khẩu. Probe bị bỏ qua nếu chưa đặt biến môi trường tương ứng. |
 
-## Secret resolution
+## Nạp thông tin xác thực
 
-Giống `snmp_check` — secret ref resolve qua env var. Ref được cấu hình nhưng env var không set → probe lỗi khi khởi tạo.
+Tương tự `snmp_check`, probe lấy giá trị bí mật từ biến môi trường. Nếu đã cấu hình tham chiếu nhưng chưa đặt biến tương ứng, probe báo lỗi khởi tạo.
 
-## Ví dụ config
+## Ví dụ cấu hình
 
 ```json
 {
@@ -39,7 +39,7 @@ Giống `snmp_check` — secret ref resolve qua env var. Ref được cấu hìn
 }
 ```
 
-**Với credential:**
+**Cấu hình thông tin xác thực**
 
 ```json
 {
@@ -54,6 +54,6 @@ Giống `snmp_check` — secret ref resolve qua env var. Ref được cấu hìn
 
 ## Lưu ý
 
-- Chỉ chạy trên **Windows**. Trên Linux/macOS probe báo unsupported và bị skip.
-- Build tag `vms_heavy` — không có trong package agent mặc định.
-- WMI query execution hiện đang deferred theo roadmap — probe validate config nhưng chưa chạy query thực.
+- Probe hỗ trợ cấu hình trên **Windows**. Agent bỏ qua probe trên Linux và macOS và báo nền tảng không được hỗ trợ.
+- Gói agent mặc định không bao gồm probe này. Sử dụng bản dựng có thẻ `vms_heavy`.
+- Tính năng hiện có chỉ kiểm tra cấu hình. Việc thực thi truy vấn WMI đang trong kế hoạch phát triển.

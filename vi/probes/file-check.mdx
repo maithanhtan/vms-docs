@@ -1,36 +1,36 @@
 ---
 title: 'Probe: file_check'
-description: 'Kiểm tra file tồn tại, size và tuổi file'
+description: 'Kiểm tra sự tồn tại, kích thước và thời gian sửa đổi của tệp'
 ---
 
 <Info>
-Probe này hiện dừng ở mức trải nghiệm.
+Probe này đang ở giai đoạn thử nghiệm.
 </Info>
 
 ## Mô tả
 
-Probe `file_check` kiểm tra một file trên filesystem: tồn tại, kích thước và tuổi (modification time). Dùng cho health check dạng "file marker" hoặc giám sát file log/data.
+Probe `file_check` kiểm tra tệp có tồn tại, kích thước bao nhiêu và đã bao lâu kể từ lần sửa đổi cuối. Có thể dùng tệp làm dấu hiệu kiểm tra trạng thái hoặc giám sát tệp nhật ký và dữ liệu.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"file_check"` |
-| `filePath` | `string` | Có | — | Đường dẫn file cần kiểm tra |
-| `mustExist` | `bool` | Không | `true` | `true`: file phải tồn tại → không có = `down`. `false`: file không tồn tại vẫn là `up` |
-| `minSizeBytes` | `int64` | Không | — | Size tối thiểu (bytes). File nhỏ hơn → `down` |
-| `maxSizeBytes` | `int64` | Không | — | Size tối đa (bytes). File lớn hơn → `down` |
-| `maxAgeSeconds` | `int64` | Không | — | Tuổi file tối đa (giây). File cũ hơn → `down` |
+| `filePath` | `string` | Có | — | Đường dẫn tệp cần kiểm tra. |
+| `mustExist` | `bool` | Không | `true` | `true` yêu cầu tệp tồn tại và trả `down` khi thiếu tệp. Với `false`, việc thiếu tệp vẫn trả `up`. |
+| `minSizeBytes` | `int64` | Không | — | Kích thước tối thiểu tính bằng byte. Tệp nhỏ hơn ngưỡng trả `down`. |
+| `maxSizeBytes` | `int64` | Không | — | Kích thước tối đa tính bằng byte. Tệp lớn hơn ngưỡng trả `down`. |
+| `maxAgeSeconds` | `int64` | Không | — | Thời gian tối đa kể từ lần sửa đổi gần nhất, tính bằng giây. Tệp cũ hơn ngưỡng trả `down`. |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Mô tả |
 |---|---|---|---|
 | `vms.file_check.status` | status | — | `up` hoặc `down` |
 
-Check result value là file size (bytes).
+Giá trị kết quả kiểm tra là kích thước tệp tính bằng byte.
 
-## Ví dụ config
+## Ví dụ cấu hình
 
 ```json
 {
@@ -41,7 +41,7 @@ Check result value là file size (bytes).
 }
 ```
 
-**Kiểm tra file không quá lớn:**
+**Kiểm tra giới hạn kích thước tệp**
 
 ```json
 {
@@ -55,5 +55,5 @@ Check result value là file size (bytes).
 
 ## Lưu ý
 
-- Nhiều assertion có thể fail cùng lúc — tất cả failure đều được gom vào message.
-- `maxAgeSeconds` so sánh dựa trên modification time (mtime) của file.
+- Nếu nhiều điều kiện kiểm tra không đạt, thông báo ghi đầy đủ các điều kiện đó.
+- `maxAgeSeconds` được tính từ thời điểm sửa đổi gần nhất (mtime).

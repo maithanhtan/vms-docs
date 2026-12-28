@@ -1,47 +1,47 @@
 ---
 title: 'Probe: connection_mon'
-description: 'Giám sát kết nối TCP giữa process và service endpoint (bidirectional)'
+description: 'Giám sát kết nối TCP theo hai chiều giữa tiến trình và điểm cuối dịch vụ'
 ---
 
 ## Mô tả
 
-Probe `connection_mon` kiểm tra xem một process cụ thể có đang giữ kết nối TCP ESTABLISHED tới một service endpoint hay không. Đây là probe hướng đến use case "trace between two servers" — kiểm tra link kết nối giữa 2 hệ thống.
+Probe `connection_mon` kiểm tra một tiến trình có duy trì kết nối TCP ở trạng thái ESTABLISHED đến điểm cuối dịch vụ hay không. Dùng probe này để giám sát liên kết giữa hai máy chủ.
 
-**Bidirectional matching**: Cùng một config có thể deploy trên **cả 2 đầu** của kết nối:
-- **Forward**: host này là source (local = source, remote = dest service)
-- **Reverse**: host này là dest (local = dest service, remote = source)
+Có thể áp dụng cùng một cấu hình ở cả hai đầu kết nối.
+- **Chiều thuận**. Máy cục bộ là nguồn và đầu từ xa là dịch vụ đích.
+- **Chiều ngược**. Máy cục bộ là dịch vụ đích và đầu từ xa là nguồn.
 
-Probe tự detect hướng và báo trong label `direction`.
+Probe tự xác định chiều kết nối và ghi vào nhãn `direction`.
 
 Yêu cầu cả `ProcessAdapter` và `ConnAdapter`.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"connection_mon"` |
-| `name` | `string` | Có | — | Tên nhận diện cho link kết nối |
-| `processName` | `string` | Có | — | Tên process cần match. Glob, case-insensitive (giống `process_mon`) |
-| `executablePath` | `string` | Không | — | Đường dẫn executable để thu hẹp match (AND với processName) |
-| `destServiceIp` | `string` | Có | — | IP của service đầu dest (well-known end) |
-| `destServicePort` | `int` | Có | — | Port của service đầu dest (1–65535) |
-| `sourceServiceIp` | `string` | Không | — | IP đầu source (optional, lọc thêm) |
-| `sourceServicePort` | `int` | Không | — | Port đầu source (1–65535). Thường để trống vì source port là ephemeral |
-| `protocol` | `string` | Không | `"tcp"` | Chỉ hỗ trợ `"tcp"`. Connection ESTABLISHED chỉ có ý nghĩa với TCP |
+| `name` | `string` | Có | — | Tên định danh liên kết. |
+| `processName` | `string` | Có | — | Mẫu glob của tên tiến trình, không phân biệt chữ hoa và chữ thường, tương tự `process_mon`. |
+| `executablePath` | `string` | Không | — | Đường dẫn tệp thực thi. Tiến trình phải khớp cả tên lẫn đường dẫn. |
+| `destServiceIp` | `string` | Có | — | Địa chỉ IP của dịch vụ đích. |
+| `destServicePort` | `int` | Có | — | Cổng của dịch vụ đích (1–65535). |
+| `sourceServiceIp` | `string` | Không | — | Địa chỉ IP phía nguồn để lọc thêm nếu cần. |
+| `sourceServicePort` | `int` | Không | — | Cổng phía nguồn (1–65535). Thường bỏ trống vì hệ điều hành cấp cổng tạm thời. |
+| `protocol` | `string` | Không | `"tcp"` | Hỗ trợ `"tcp"` để kiểm tra kết nối ở trạng thái ESTABLISHED. |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Labels | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Nhãn | Mô tả |
 |---|---|---|---|---|
 | `vms.connection_mon.status` | status | — | `name`, `dest_ip`, `dest_port`, `proto`, `process_name`*, `source_ip`*, `source_port`*, `direction`* | `up` hoặc `down` |
-| `vms.connection_mon.up` | gauge | — | (same labels) | `1` = có connection ESTABLISHED, `0` = không có |
-| `vms.agent.permission_missing` | gauge | — | `capability=CAP_SYS_PTRACE` | Emit khi agent không thể attribute socket tới PID |
+| `vms.connection_mon.up` | gauge | — | (same labels) | `1` khi có kết nối ESTABLISHED, `0` khi không có. |
+| `vms.agent.permission_missing` | gauge | — | `capability=CAP_SYS_PTRACE` | Ghi khi agent không xác định được PID sở hữu socket. |
 
-Labels có dấu `*` chỉ xuất hiện khi giá trị tương ứng được cấu hình hoặc match.
+Các nhãn có dấu `*` chỉ xuất hiện khi giá trị tương ứng được cấu hình hoặc có kết quả khớp.
 
-## Ví dụ config
+## Ví dụ cấu hình
 
-**Kiểm tra app-server kết nối tới database:**
+**Kiểm tra kết nối từ máy chủ ứng dụng đến cơ sở dữ liệu**
 
 ```json
 {
@@ -53,7 +53,7 @@ Labels có dấu `*` chỉ xuất hiện khi giá trị tương ứng được c
 }
 ```
 
-**Kiểm tra nginx kết nối tới upstream:**
+**Kiểm tra kết nối từ nginx đến dịch vụ upstream**
 
 ```json
 {
@@ -69,7 +69,7 @@ Labels có dấu `*` chỉ xuất hiện khi giá trị tương ứng được c
 
 ## Lưu ý
 
-- Probe resolve process trước (giống `process_mon`), sau đó kiểm tra socket của các PID match.
-- Dưới non-root agent thiếu `CAP_SYS_PTRACE`, agent chỉ thấy socket của chính user chạy agent → nếu process target thuộc user khác, kết quả là 0 (false negative). Probe emit `vms.agent.permission_missing` để flag.
-- Chỉ state TCP `ESTABLISHED` được xem là "normal/healthy" — `LISTEN`, `TIME_WAIT`, v.v. không tính.
-- Cùng config deploy trên cả 2 đầu: trên host A thấy `direction=forward`, trên host B thấy `direction=reverse`.
+- Probe xác định tiến trình theo cùng cách với `process_mon`, sau đó kiểm tra socket của các PID tương ứng.
+- Agent chạy bằng tài khoản thường và thiếu `CAP_SYS_PTRACE` chỉ đọc được socket của tài khoản đó. Nếu tiến trình đích thuộc tài khoản khác, kết quả có thể bằng 0 dù có kết nối. Probe ghi `vms.agent.permission_missing` để báo thiếu quyền.
+- Chỉ trạng thái TCP `ESTABLISHED` được tính là kết nối đang hoạt động. Các trạng thái như `LISTEN` và `TIME_WAIT` nằm ngoài phạm vi kiểm tra.
+- Với cùng cấu hình ở hai đầu, máy A ghi `direction=forward` và máy B ghi `direction=reverse`.

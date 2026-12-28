@@ -1,5 +1,5 @@
 ---
-title: 'Troubleshooting'
+title: 'Xử lý sự cố VMS'
 description: 'Hướng dẫn xử lý sự cố vận hành VMS'
 ---
 
@@ -7,82 +7,82 @@ description: 'Hướng dẫn xử lý sự cố vận hành VMS'
   <div style={{ width: '100%', height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-light) 50%, var(--accent-dark) 100%)' }} />
 </div>
 
-Trang này dùng cho vận hành VMS master, VMS agent collector, dashboard, alert và synthetic/readiness check. Mục tiêu là triage nhanh theo tầng Infrastructure -> Service -> User -> Business Flow, sau đó route đúng owner.
+Dùng hướng dẫn này để khoanh vùng sự cố ở VMS Master, agent thu thập, dashboard, cảnh báo và các tác vụ kiểm tra tổng hợp hoặc kiểm tra mức độ sẵn sàng. Xác định tầng bị ảnh hưởng trước khi chuyển cho đội phụ trách.
 
-## Quy tắc triage nhanh
+## Quy trình khoanh vùng sự cố
 
 <Steps>
-  <Step title="Xác định scope ảnh hưởng">
-    Kiểm tra issue chỉ ảnh hưởng một host/service, một collector, một dashboard hay toàn bộ VMS master.
+  <Step title="Xác định phạm vi ảnh hưởng">
+    Xác định sự cố ảnh hưởng một máy chủ, một dịch vụ, một agent, một dashboard hay toàn bộ VMS Master.
   </Step>
-  <Step title="Kiểm tra freshness">
-    So sánh thời điểm metric cuối, heartbeat cuối, thời điểm alert phát sinh và maintenance window hiện tại.
+  <Step title="Đối chiếu thời điểm cập nhật">
+    So sánh thời điểm nhận chỉ số và tín hiệu duy trì kết nối gần nhất với thời điểm phát cảnh báo và khung giờ bảo trì.
   </Step>
-  <Step title="Khoanh vùng layer">
-    Phân loại issue thuộc Infrastructure, Service, User check hay Business Flow để tránh route sai owner.
+  <Step title="Xác định tầng giám sát bị ảnh hưởng">
+    Phân loại sự cố theo tầng hạ tầng, dịch vụ, người dùng hoặc luồng nghiệp vụ để xác định đội phụ trách.
   </Step>
-  <Step title="Đối chiếu inventory">
-    Kiểm tra tag `system`, `environment`, `service`, `owner`, `criticality`, `scope` trước khi kết luận mất dữ liệu.
+  <Step title="Đối chiếu danh mục tài nguyên">
+    Kiểm tra các nhãn `system`, `environment`, `service`, `owner`, `criticality` và `scope` trước khi xác định dữ liệu bị thiếu.
   </Step>
-  <Step title="Escalate có bằng chứng">
-    Khi cần escalate, gửi kèm collector id, host, service, dashboard, alert id, timestamp và log liên quan.
+  <Step title="Chuyển cấp xử lý kèm dữ liệu chẩn đoán">
+    Gửi kèm mã agent, máy chủ, dịch vụ, dashboard, mã cảnh báo, mốc thời gian và nhật ký liên quan.
   </Step>
 </Steps>
 
-## Collector không gửi dữ liệu
+## Agent không gửi dữ liệu
 
 | Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
-| Master không thấy heartbeat | Agent chưa start, sai API key, sai ingest URL | Kiểm tra agent đang chạy, API key trong CONFIG, DNS, TLS và ingest URL |
-| Heartbeat có nhưng metric rỗng | Chưa bật probe thu thập hoặc thiếu quyền đọc | Kiểm tra probe (vd `host_resource`) trên Dashboard và quyền đọc |
-| Dữ liệu lúc có lúc mất | Network chập chờn, firewall idle timeout, retry quá thấp | Kiểm tra egress tới master, tăng retry/backoff và keepalive |
-| Chỉ một service mất check | Process name, port hoặc health path sai | Đối chiếu inventory, kiểm tra process thật và test port từ collector |
-| Agent trùng lặp | Hai agent chạy trùng trên cùng host | Mỗi host chỉ chạy 1 agent; gỡ bản thừa bằng `uninstall` |
+| VMS Master không nhận tín hiệu duy trì kết nối | Agent chưa chạy, khóa API hoặc URL tiếp nhận dữ liệu không đúng | Kiểm tra tiến trình agent, khóa API trong cấu hình, phân giải DNS, TLS và URL tiếp nhận dữ liệu |
+| Có tín hiệu duy trì kết nối nhưng thiếu chỉ số | Probe thu thập chưa bật hoặc thiếu quyền đọc | Kiểm tra probe, chẳng hạn `host_resource`, trong VMS Dashboard và xác nhận quyền đọc |
+| Dữ liệu gián đoạn | Mạng không ổn định, tường lửa ngắt kết nối nhàn rỗi hoặc cấu hình thử lại chưa phù hợp | Kiểm tra kết nối đi đến VMS Master, số lần thử lại, khoảng chờ giữa các lần thử và cơ chế giữ kết nối |
+| Chỉ thiếu kết quả kiểm tra của một dịch vụ | Tên tiến trình, cổng hoặc đường dẫn kiểm tra trạng thái không đúng | Đối chiếu danh mục tài nguyên với tiến trình thực tế và thử kết nối tới cổng từ máy chạy agent |
+| Agent trùng lặp | Hai agent chạy trên cùng một máy chủ | Giữ một agent trên mỗi máy chủ và gỡ agent còn lại bằng `uninstall` |
 
-## Dashboard stale hoặc thiếu dữ liệu
-
-| Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
-|---|---|---|
-| Dashboard không cập nhật | Ingest queue chậm, time-series store chậm, query range sai | Kiểm tra health master, queue ingest, time range và timestamp collector |
-| Một nhóm host không hiện | Thiếu tag hoặc tag sai environment/system | Chuẩn hoá tag và refresh inventory |
-| KPI/SLA sai | Service chưa gắn criticality hoặc owner | Bổ sung metadata và chạy lại aggregation |
-| Topology thiếu edge | Connection check chưa khai báo hoặc dependency rename | Cập nhật connection inventory và map lại source/target |
-
-## Alert noise
+## Dashboard chậm cập nhật hoặc thiếu dữ liệu
 
 | Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
-| Alert flap liên tục | Threshold quá sát, retry thấp, check timeout ngắn | Tăng retry, dùng debounce, chỉnh threshold theo baseline |
-| Alert trong maintenance | Chưa khai báo maintenance window hoặc tag không match | Tạo maintenance window theo `system/environment/service` |
-| Alert sai owner | Tag owner sai hoặc routing rule quá rộng | Sửa tag owner, tách rule theo system/service |
-| Quá nhiều cảnh báo Low | Chưa gom alert hoặc thiếu suppression | Group alert theo service, dùng suppression cho symptom phụ |
+| Dashboard không cập nhật | Hàng đợi tiếp nhận hoặc cơ sở dữ liệu chuỗi thời gian xử lý chậm, hoặc khoảng thời gian truy vấn sai | Kiểm tra trạng thái VMS Master, hàng đợi, khoảng truy vấn và mốc thời gian của agent |
+| Thiếu một nhóm máy chủ | Thiếu nhãn hoặc dùng sai nhãn môi trường, hệ thống | Chuẩn hóa nhãn và làm mới danh mục tài nguyên |
+| KPI/SLA không chính xác | Dịch vụ thiếu thông tin về mức độ quan trọng hoặc đơn vị phụ trách | Bổ sung các trường thông tin và chạy lại phép tổng hợp |
+| Thiếu liên kết trên sơ đồ | Chưa cấu hình phép kiểm tra kết nối hoặc thành phần phụ thuộc đã đổi tên | Cập nhật danh mục kết nối và ánh xạ lại nguồn, đích |
 
-## Service health check fail
+## Cảnh báo lặp lại hoặc chuyển tiếp sai
 
 | Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
-| TCP fail | Service down, port đổi, firewall chặn | Kiểm tra process, listen port và firewall từ node collector |
-| HTTP health fail | Health path sai, status code khác expected, TLS lỗi | Kiểm tra URL, method, expected status, certificate và proxy |
-| Latency tăng | Network chậm, dependency timeout, host quá tải | So sánh network, CPU, memory, disk IO và downstream check |
-| Process check fail | Tên process đổi sau deploy | Cập nhật process matcher theo release mới |
+| Cảnh báo liên tục bật và tắt | Ngưỡng quá sát, số lần thử lại quá ít hoặc thời gian chờ quá ngắn | Tăng số lần thử lại, áp dụng khoảng ổn định trước khi đổi trạng thái và điều chỉnh ngưỡng theo dữ liệu nền |
+| Phát cảnh báo trong thời gian bảo trì | Thiếu khung giờ bảo trì hoặc nhãn không khớp | Cấu hình khung giờ bảo trì theo `system/environment/service` |
+| Cảnh báo gửi sai đội phụ trách | Nhãn đơn vị phụ trách sai hoặc quy tắc chuyển tiếp quá rộng | Cập nhật nhãn đơn vị phụ trách và tách quy tắc theo hệ thống hoặc dịch vụ |
+| Quá nhiều cảnh báo mức thấp | Chưa gom nhóm hoặc tạm chặn cảnh báo | Gom nhóm theo dịch vụ và tạm chặn các cảnh báo phát sinh từ triệu chứng phụ |
 
-## Pre-market readiness fail
+## Kiểm tra trạng thái dịch vụ không đạt
+
+| Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
+|---|---|---|
+| Kết nối TCP thất bại | Dịch vụ đã dừng, đổi cổng hoặc bị tường lửa chặn | Kiểm tra tiến trình, cổng đang lắng nghe và tường lửa từ máy chạy agent |
+| Kiểm tra HTTP không đạt | Đường dẫn kiểm tra sai, mã trạng thái khác kỳ vọng hoặc lỗi TLS | Kiểm tra URL, phương thức, mã trạng thái kỳ vọng, chứng chỉ và proxy |
+| Độ trễ tăng | Mạng chậm, thành phần phụ thuộc hết thời gian chờ hoặc máy chủ quá tải | Đối chiếu chỉ số mạng, CPU, bộ nhớ, I/O ổ đĩa và kết quả kiểm tra thành phần phụ thuộc |
+| Kiểm tra tiến trình không đạt | Tên tiến trình đã đổi sau khi triển khai | Cập nhật mẫu đối chiếu tên tiến trình theo phiên bản mới |
+
+## Kiểm tra mức độ sẵn sàng trước giờ giao dịch không đạt
 
 | Bước | Kiểm tra |
 |---|---|
-| 1 | Xem step nào fail: host, service, dependency, synthetic hay report delivery |
-| 2 | Kiểm tra có maintenance/deploy trước 8:30 không |
-| 3 | Đối chiếu dashboard Overall và dashboard khối liên quan |
-| 4 | Chạy lại check thủ công từ collector/probe node nếu cần |
-| 5 | Gửi report có trạng thái pass/fail, owner và action next step |
+| 1 | Xác định bước không đạt trong các bước kiểm tra máy chủ, dịch vụ, thành phần phụ thuộc, kiểm tra tổng hợp hoặc gửi báo cáo |
+| 2 | Xác nhận có bảo trì hoặc triển khai trước 08:30 hay không |
+| 3 | Đối chiếu dashboard Overall với dashboard của hệ thống liên quan |
+| 4 | Chạy lại phép kiểm tra thủ công từ máy chạy agent hoặc probe nếu cần |
+| 5 | Gửi báo cáo gồm kết quả đạt hoặc không đạt, đơn vị phụ trách và bước xử lý tiếp theo |
 
 ## Khi cần gửi thông tin hỗ trợ
 
 | Thông tin | Ví dụ |
 |---|---|
-| Agent | Hostname, version, environment |
-| Target | System/service/dependency bị ảnh hưởng |
-| Timestamp | Thời điểm bắt đầu lỗi và thời điểm metric cuối |
-| Dashboard | Tên dashboard, panel, query range |
-| Alert | Alert id, severity, owner, routing channel |
-| Log | Collector log, master ingest log hoặc synthetic run log |
+| Agent | Tên máy chủ, phiên bản và môi trường |
+| Đối tượng giám sát | Hệ thống, dịch vụ hoặc thành phần phụ thuộc bị ảnh hưởng |
+| Mốc thời gian | Thời điểm bắt đầu lỗi và thời điểm nhận chỉ số cuối cùng |
+| Dashboard | Tên dashboard, thành phần hiển thị và khoảng thời gian truy vấn |
+| Cảnh báo | Mã cảnh báo, mức độ nghiêm trọng, đơn vị phụ trách và kênh thông báo |
+| Nhật ký | Nhật ký agent, tiếp nhận dữ liệu trên VMS Master hoặc lần chạy kiểm tra tổng hợp |

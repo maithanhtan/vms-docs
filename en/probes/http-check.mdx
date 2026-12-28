@@ -1,13 +1,13 @@
 ---
 title: 'Probe: http_check'
-description: 'Check HTTP/HTTPS endpoints with status, body, and JSONPath assertions'
+description: 'Validate HTTP status codes, response bodies, and JSONPath results'
 ---
 
 ## Description
 
-The `http_check` probe sends an HTTP request to an endpoint and validates the response. Supports assertions on status code, body content, and JSONPath. This is an active check — emits metrics and a check result with latency.
+The `http_check` probe sends an HTTP request to an endpoint and validates the response status code, body, and any configured JSONPath conditions. It records metrics, the check result, and latency.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ The `http_check` probe sends an HTTP request to an endpoint and validates the re
 | `bodyTemplate` | `string` | No | — | Request body (for POST/PUT) |
 | `expectedStatus` | `int[]` | No | any < 400 | Acceptable status codes. Empty = any status < 400 passes |
 | `expectedBodyContains` | `string` | No | — | String that must appear in the response body |
-| `expectedJsonPath` | `string` | No | — | JSONPath expression to check (e.g. `$.status`) |
+| `expectedJsonPath` | `string` | No | — | JSONPath expression to check, such as `$.status`. |
 | `expectedJsonValue` | `any` | No | — | Expected value at the JSONPath. If omitted, only checks path existence |
 
 ## Metrics
@@ -28,7 +28,7 @@ The `http_check` probe sends an HTTP request to an endpoint and validates the re
 | `vms.http_check.status` | status | — | `up` or `down` |
 | `vms.http_check.latency_ms` | gauge | ms | Response time |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -39,7 +39,7 @@ The `http_check` probe sends an HTTP request to an endpoint and validates the re
 }
 ```
 
-**JSONPath assertion:**
+**Validate a response with JSONPath**
 
 ```json
 {
@@ -54,6 +54,6 @@ The `http_check` probe sends an HTTP request to an endpoint and validates the re
 
 ## Notes
 
-- Assertions are evaluated **in order**: status code → body contains → JSONPath.
-- Response body is read up to **1 MiB**.
-- A transport failure (connection refused, timeout) is a normal `down` result, not an agent error.
+- The probe checks the status code first, then the response body, then JSONPath conditions.
+- The probe reads up to **1 MiB** of the response body.
+- Connection failures and timeouts produce a `down` result and the agent continues running.

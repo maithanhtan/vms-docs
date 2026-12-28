@@ -5,9 +5,9 @@ description: 'Check DNS record resolution'
 
 ## Description
 
-The `dns_check` probe performs DNS lookups and validates results. Supports record types A, AAAA, CNAME, MX, TXT. Allows custom DNS resolver and expected value assertions.
+The `dns_check` probe resolves DNS records and validates the results. It supports A, AAAA, CNAME, MX, and TXT records. You can specify a DNS resolver and the values expected in the result.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ The `dns_check` probe performs DNS lookups and validates results. Supports recor
 | `host` | `string` | Yes | — | Domain name to resolve |
 | `recordType` | `string` | No | `"A"` | Record type: `A`, `AAAA`, `CNAME`, `MX`, `TXT` |
 | `resolver` | `string` | No | system resolver | Custom DNS resolver (host or host:port). Defaults to `:53` if no port |
-| `expectedValues` | `string[]` | No | — | DNS values that must be present in the result. Any missing value → `down` |
+| `expectedValues` | `string[]` | No | — | Values required in the DNS result. Any missing value produces `down`. |
 
 ## Metrics
 
@@ -24,7 +24,7 @@ The `dns_check` probe performs DNS lookups and validates results. Supports recor
 | `vms.dns_check.status` | status | — | `up` or `down` |
 | `vms.dns_check.latency_ms` | gauge | ms | Lookup time |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -37,5 +37,5 @@ The `dns_check` probe performs DNS lookups and validates results. Supports recor
 
 ## Notes
 
-- CNAME trailing dots are automatically stripped before comparison.
-- MX records compare hostname only (no priority).
+- The probe removes trailing dots from CNAME results before comparison.
+- For MX records, it compares hostnames only. Priority does not affect the result.

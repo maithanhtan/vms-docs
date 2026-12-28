@@ -9,11 +9,11 @@ This probe is on the development roadmap.
 
 ## Description
 
-The `snmp_check` probe polls OID values from SNMP-enabled devices. Supports SNMPv2c (community string) and SNMPv3 (username + auth/privacy). Credentials are resolved via secret references — never logged.
+The `snmp_check` probe polls OID values from SNMP devices. It supports SNMPv2c with a community string and SNMPv3 with a username, authentication, and encryption. The agent resolves credentials from secret references and excludes their values from logs.
 
-Build tag `vms_heavy`.
+Requires a build with the `vms_heavy` tag.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -21,12 +21,12 @@ Build tag `vms_heavy`.
 | `host` | `string` | Yes | — | SNMP target host/IP |
 | `port` | `int` | No | `161` | SNMP port |
 | `version` | `string` | Yes | — | `"v2c"` or `"v3"` |
-| `communitySecretRef` | `string` | No | `"public"` (v2c) | Secret ref for community string |
-| `usernameSecretRef` | `string` | v3: Yes | — | Secret ref for SNMPv3 username |
+| `communitySecretRef` | `string` | No | `"public"` (v2c) | Secret reference for the SNMPv2c community string. |
+| `usernameSecretRef` | `string` | v3: Yes | — | Secret reference for the SNMPv3 username. |
 | `authProtocol` | `string` | No | — | Auth protocol: `md5`, `sha`, `sha224`, `sha256`, `sha384`, `sha512` |
-| `authPasswordSecretRef` | `string` | When authProtocol set | — | Secret ref for auth passphrase |
+| `authPasswordSecretRef` | `string` | When authProtocol set | — | Secret reference for the authentication passphrase. |
 | `privacyProtocol` | `string` | No | — | Privacy protocol: `des`, `aes`, `aes192`, `aes256` |
-| `privPasswordSecretRef` | `string` | When privacyProtocol set | — | Secret ref for privacy passphrase |
+| `privPasswordSecretRef` | `string` | When privacyProtocol set | — | Secret reference for the encryption passphrase. |
 | `oids` | `string[]` | Yes | — | OIDs to GET. At least one required |
 
 ## Metrics
@@ -36,7 +36,7 @@ Build tag `vms_heavy`.
 | `vms.snmp.status` | status | — | `up` or `down` |
 | `vms.snmp.value` | gauge | `oid` | Numeric OID value. Non-numeric OIDs skipped |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -51,6 +51,6 @@ Build tag `vms_heavy`.
 
 ## Notes
 
-- Secret refs resolve via environment variables at construction. Unset ref → probe is skipped.
-- Only **numeric** values are emitted as metrics. Non-numeric OID values are skipped.
-- Build tag `vms_heavy` — not in default agent package.
+- The probe resolves secret references from environment variables at initialization. If a configured reference has no value, the agent skips the probe.
+- The probe reports numeric OID values as metrics and skips other types.
+- The default agent package excludes this probe. Use a build with the `vms_heavy` tag.

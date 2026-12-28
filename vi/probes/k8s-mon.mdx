@@ -1,6 +1,6 @@
 ---
 title: 'Probe: k8s_mon'
-description: 'Giám sát Kubernetes workload, pod, node và service'
+description: 'Giám sát workload, Pod, Node và Service trong Kubernetes'
 ---
 
 <Warning>
@@ -9,54 +9,54 @@ Probe này đang trong kế hoạch phát triển.
 
 ## Mô tả
 
-Probe `k8s_mon` giám sát Kubernetes resources: Deployment, DaemonSet, StatefulSet (replicas desired vs available), Pod (readiness, restart count), Node (readiness), và Service (existence). Tùy chọn thu thập CPU/memory pod qua metrics-server.
+Probe `k8s_mon` theo dõi số bản sao mong muốn và khả dụng của Deployment, DaemonSet và StatefulSet, trạng thái sẵn sàng và số lần khởi động lại của Pod, trạng thái sẵn sàng của Node và sự tồn tại của Service. Có thể thu thập thêm số liệu CPU và bộ nhớ của Pod qua Metrics Server.
 
-Build tag `vms_heavy`. Dùng in-cluster config + ServiceAccount. Cần RBAC get/list trên resource tương ứng.
+Yêu cầu bản dựng có thẻ `vms_heavy`. Probe dùng cấu hình trong cụm và ServiceAccount có quyền RBAC get/list trên tài nguyên tương ứng.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"k8s_mon"` |
-| `namespace` | `string` | Không | `"default"` | Kubernetes namespace |
-| `workloadKind` | `string` | Có | — | Loại resource: `"Node"`, `"Pod"`, `"Deployment"`, `"DaemonSet"`, `"StatefulSet"`, `"Service"` |
-| `workloadName` | `string` | * | — | Tên resource cụ thể. Bắt buộc 1 trong 2: `workloadName` hoặc `labelSelector` |
-| `labelSelector` | `string` | * | — | Kubernetes label selector (ví dụ `"app=core-api"`). Bắt buộc 1 trong 2 |
-| `collectStats` | `bool` | Không | `false` | Thu thập CPU (millicores) và memory (bytes) per pod từ metrics-server |
+| `namespace` | `string` | Không | `"default"` | Không gian tên WMI, chẳng hạn `"root\\cimv2"`. |
+| `workloadKind` | `string` | Có | — | Loại tài nguyên Kubernetes, gồm `"Node"`, `"Pod"`, `"Deployment"`, `"DaemonSet"`, `"StatefulSet"` và `"Service"`. |
+| `workloadName` | `string` | * | — | Tên tài nguyên. Cần cấu hình ít nhất một trong hai trường `workloadName` hoặc `labelSelector`. |
+| `labelSelector` | `string` | * | — | Bộ chọn nhãn Kubernetes, chẳng hạn `"app=core-api"`. Cần cấu hình tên tài nguyên hoặc bộ chọn nhãn. |
+| `collectStats` | `bool` | Không | `false` | Thu thập mức sử dụng CPU (millicore) và bộ nhớ (byte) theo Pod từ Metrics Server. |
 
-## Metrics
+## Chỉ số
 
 ### Deployment / DaemonSet / StatefulSet
 
-| Metric | Type | Labels | Mô tả |
+| Chỉ số | Kiểu | Nhãn | Mô tả |
 |---|---|---|---|
 | `vms.k8s_mon.status` | status | `kind`, `namespace`, `workload` | `up` hoặc `down` |
-| `vms.k8s_mon.workload.available` | gauge | `kind`, `namespace`, `workload` | Số replicas available/ready |
-| `vms.k8s_mon.workload.desired` | gauge | `kind`, `namespace`, `workload` | Số replicas desired |
+| `vms.k8s_mon.workload.available` | gauge | `kind`, `namespace`, `workload` | Số bản sao khả dụng hoặc sẵn sàng. |
+| `vms.k8s_mon.workload.desired` | gauge | `kind`, `namespace`, `workload` | Số bản sao mong muốn. |
 
 ### Pod
 
-| Metric | Type | Labels | Mô tả |
+| Chỉ số | Kiểu | Nhãn | Mô tả |
 |---|---|---|---|
-| `vms.k8s_mon.pod.ready` | gauge | `kind`, `namespace`, `pod` | `1` = ready, `0` = not ready |
-| `vms.k8s_mon.restart_count` | counter | `kind`, `namespace`, `pod` | Tổng restart count của tất cả container trong pod |
+| `vms.k8s_mon.pod.ready` | gauge | `kind`, `namespace`, `pod` | `1` nếu Pod sẵn sàng, `0` nếu chưa sẵn sàng. |
+| `vms.k8s_mon.restart_count` | counter | `kind`, `namespace`, `pod` | Tổng số lần khởi động lại của mọi container trong Pod. |
 
 ### Node
 
-| Metric | Type | Labels | Mô tả |
+| Chỉ số | Kiểu | Nhãn | Mô tả |
 |---|---|---|---|
-| `vms.k8s_mon.node.ready` | gauge | `kind`, `namespace`, `node` | `1` = ready, `0` = not ready |
+| `vms.k8s_mon.node.ready` | gauge | `kind`, `namespace`, `node` | `1` nếu Node sẵn sàng, `0` nếu chưa sẵn sàng. |
 
-### Stats (khi `collectStats = true`)
+### Chỉ số tài nguyên khi bật `collectStats = true`
 
-| Metric | Type | Unit | Labels | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Nhãn | Mô tả |
 |---|---|---|---|---|
-| `vms.k8s_mon.cpu_millicores` | gauge | millicores | `kind`, `namespace`, `pod` | Tổng CPU usage per pod |
-| `vms.k8s_mon.memory_bytes` | gauge | bytes | `kind`, `namespace`, `pod` | Tổng memory usage per pod |
+| `vms.k8s_mon.cpu_millicores` | gauge | millicores | `kind`, `namespace`, `pod` | Tổng mức sử dụng CPU theo Pod. |
+| `vms.k8s_mon.memory_bytes` | gauge | bytes | `kind`, `namespace`, `pod` | Tổng bộ nhớ sử dụng theo Pod. |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
-**Giám sát Deployment:**
+**Giám sát Deployment**
 
 ```json
 {
@@ -68,7 +68,7 @@ Build tag `vms_heavy`. Dùng in-cluster config + ServiceAccount. Cần RBAC get/
 }
 ```
 
-**Giám sát Pod theo label:**
+**Giám sát Pod theo nhãn**
 
 ```json
 {
@@ -80,7 +80,7 @@ Build tag `vms_heavy`. Dùng in-cluster config + ServiceAccount. Cần RBAC get/
 }
 ```
 
-**Giám sát Node:**
+**Giám sát Node**
 
 ```json
 {
@@ -92,8 +92,8 @@ Build tag `vms_heavy`. Dùng in-cluster config + ServiceAccount. Cần RBAC get/
 
 ## Lưu ý
 
-- Tối đa **100 pod/node** emit per run.
-- RBAC cần thiết: `get`, `list` trên resource tương ứng. Nếu thiếu → status `unknown`, emit `vms.agent.permission_missing{capability=kubernetes_rbac}`.
-- `collectStats` cần metrics-server cài trong cluster. Nếu không có → stats bị bỏ qua (không lỗi).
-- Không chạy trong Kubernetes (không có in-cluster config) → status `unknown`, emit `vms.agent.permission_missing{capability=kubernetes_in_cluster}`.
-- Build tag `vms_heavy` — không có trong package agent mặc định.
+- Mỗi lần chạy ghi chỉ số cho tối đa **100 Pod hoặc Node**.
+- Quyền RBAC bắt buộc gồm `get` và `list` trên tài nguyên tương ứng. Nếu thiếu quyền, probe ghi trạng thái `unknown` và `vms.agent.permission_missing{capability=kubernetes_rbac}`.
+- `collectStats` yêu cầu Metrics Server trong cụm. Nếu thành phần này không khả dụng, probe bỏ qua số liệu tài nguyên và tiếp tục các kiểm tra khác.
+- Khi không có cấu hình trong cụm Kubernetes, probe ghi trạng thái `unknown` và `vms.agent.permission_missing{capability=kubernetes_in_cluster}`.
+- Gói agent mặc định không bao gồm probe này. Sử dụng bản dựng có thẻ `vms_heavy`.

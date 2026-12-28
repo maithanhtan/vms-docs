@@ -1,6 +1,6 @@
 ---
 title: 'Probe: container_mon'
-description: 'Giám sát Docker / Docker Swarm container'
+description: 'Giám sát container trong Docker và Docker Swarm'
 ---
 
 <Warning>
@@ -9,33 +9,33 @@ Probe này đang trong kế hoạch phát triển.
 
 ## Mô tả
 
-Probe `container_mon` giám sát Docker và Docker Swarm container qua Docker Engine API (HTTP trên unix socket). Theo dõi trạng thái running, restart count, và tùy chọn CPU/memory stats.
+Probe `container_mon` giám sát container Docker và Docker Swarm qua Docker Engine API, sử dụng HTTP trên socket Unix. Probe theo dõi trạng thái hoạt động, số lần khởi động lại và có thể thu thập thêm số liệu CPU, bộ nhớ.
 
-Build tag `vms_heavy` — không có trong package agent mặc định.
+Probe yêu cầu bản dựng có thẻ `vms_heavy`. Gói agent mặc định không bao gồm probe này.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"container_mon"` |
-| `runtime` | `string` | Có | — | `"docker"` hoặc `"docker_swarm"`. (`"containerd"` không được hỗ trợ trong build HTTP-socket) |
-| `runtimeEndpoint` | `string` | Không | `/var/run/docker.sock` | Đường dẫn Docker socket hoặc endpoint |
-| `containerNamePattern` | `string` | Không | — | Regex match tên container. Để trống = match tất cả |
-| `serviceName` | `string` | Không | — | Docker Swarm service name (match label `com.docker.swarm.service.name`) |
-| `collectStats` | `bool` | Không | `false` | Thu thập CPU% và memory cho container đang running |
+| `runtime` | `string` | Có | — | Chọn `"docker"` hoặc `"docker_swarm"`. Bản dựng dùng HTTP qua socket không hỗ trợ `"containerd"`. |
+| `runtimeEndpoint` | `string` | Không | `/var/run/docker.sock` | Đường dẫn socket Docker hoặc địa chỉ điểm cuối. |
+| `containerNamePattern` | `string` | Không | — | Biểu thức chính quy để lọc tên container. Bỏ trống để lấy toàn bộ. |
+| `serviceName` | `string` | Không | — | Tên dịch vụ Docker Swarm, đối chiếu theo nhãn `com.docker.swarm.service.name`. |
+| `collectStats` | `bool` | Không | `false` | Thu thập phần trăm CPU và mức sử dụng bộ nhớ của các container đang chạy. |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Labels | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Nhãn | Mô tả |
 |---|---|---|---|---|
-| `vms.container_mon.status` | status | — | `container` | `up` hoặc `down` per container |
-| `vms.container_mon.restart_count` | counter | — | `container` | Số lần restart (từ Docker inspect) |
-| `vms.container_mon.cpu_percent` | gauge | percent | `container` | CPU usage (`collectStats = true`, container running) |
-| `vms.container_mon.memory_bytes` | gauge | bytes | `container` | Memory usage |
-| `vms.container_mon.memory_percent` | gauge | percent | `container` | Memory usage % (khi có limit) |
-| `vms.agent.permission_missing` | gauge | — | `capability=docker.sock` | Docker socket unreachable |
+| `vms.container_mon.status` | status | — | `container` | Trạng thái `up` hoặc `down` của từng container. |
+| `vms.container_mon.restart_count` | counter | — | `container` | Số lần khởi động lại do Docker Inspect cung cấp. |
+| `vms.container_mon.cpu_percent` | gauge | percent | `container` | Mức sử dụng CPU khi `collectStats = true` và container đang chạy. |
+| `vms.container_mon.memory_bytes` | gauge | bytes | `container` | Bộ nhớ đang sử dụng. |
+| `vms.container_mon.memory_percent` | gauge | percent | `container` | Phần trăm bộ nhớ sử dụng khi có giới hạn bộ nhớ. |
+| `vms.agent.permission_missing` | gauge | — | `capability=docker.sock` | Ghi khi không truy cập được socket Docker. |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
 ```json
 {
@@ -46,7 +46,7 @@ Build tag `vms_heavy` — không có trong package agent mặc định.
 }
 ```
 
-**Docker Swarm service:**
+**Giám sát dịch vụ Docker Swarm**
 
 ```json
 {
@@ -59,8 +59,8 @@ Build tag `vms_heavy` — không có trong package agent mặc định.
 
 ## Lưu ý
 
-- Tối đa **50 container** match per run — giới hạn request và cardinality.
-- Docker socket không reachable → status `unknown`, emit `vms.agent.permission_missing{capability=docker.sock}`.
-- Không match container nào → status `down`, severity `critical`.
-- `collectStats` chỉ thu thập cho container đang running. Stats lấy từ Docker one-shot stats API (`stream=false`).
-- CPU% tính từ 2 cumulative sample (current vs precpu_stats) trong response.
+- Mỗi lần chạy xử lý tối đa **50 container** khớp bộ lọc để giới hạn số yêu cầu và số chuỗi chỉ số.
+- Nếu không truy cập được socket Docker, trạng thái là `unknown` và probe ghi `vms.agent.permission_missing{capability=docker.sock}`.
+- Nếu không có container khớp bộ lọc, trạng thái là `down` với mức độ `critical`.
+- `collectStats` chỉ thu thập số liệu từ các container đang chạy. Probe gọi Docker Stats API một lần cho mỗi container (`stream=false`).
+- Mức sử dụng CPU được tính từ chênh lệch giữa hai mẫu tích lũy trong phản hồi, gồm mẫu hiện tại và `precpu_stats`.

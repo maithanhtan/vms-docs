@@ -1,44 +1,44 @@
 ---
 title: 'Probe: tls_cert'
-description: 'Theo dõi hạn TLS certificate'
+description: 'Theo dõi thời hạn và ngưỡng cảnh báo của chứng chỉ TLS'
 ---
 
 ## Mô tả
 
-Probe `tls_cert` kết nối TLS đến host, đọc leaf certificate và tính số ngày còn lại trước khi hết hạn. Hỗ trợ ngưỡng cảnh báo `warning` và `critical`.
+Probe `tls_cert` kết nối TLS đến máy đích, đọc chứng chỉ máy chủ ở cuối chuỗi và tính số ngày còn lại. Có thể đặt các ngưỡng cảnh báo `warning` và `critical`.
 
-Certificate verification bị tắt cố ý — probe đọc được cả cert expired hoặc self-signed để báo số ngày còn lại chính xác thay vì fail khi handshake.
+Probe bỏ qua xác thực chứng chỉ để đọc được ngày hết hạn của cả chứng chỉ tự ký và chứng chỉ đã hết hạn.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"tls_cert"` |
-| `host` | `string` | Có | — | Host dùng để connect và gửi SNI |
-| `port` | `int` | Có | — | TLS port (1–65535) |
-| `warningDays` | `int` | Không | `0` | Số ngày còn lại để chuyển sang `warning`. `0` = không cảnh báo |
-| `criticalDays` | `int` | Không | `0` | Số ngày còn lại để chuyển sang `critical`. `0` = không cảnh báo |
+| `host` | `string` | Có | — | Tên máy chủ dùng để kết nối và gửi SNI. |
+| `port` | `int` | Có | — | Cổng TLS (1–65535). |
+| `warningDays` | `int` | Không | `0` | Số ngày còn lại tại ngưỡng `warning`. Dùng `0` để tắt ngưỡng này. |
+| `criticalDays` | `int` | Không | `0` | Số ngày còn lại tại ngưỡng `critical`. Dùng `0` để tắt ngưỡng này. |
 
 <Warning>
-Nếu cả `warningDays` và `criticalDays` đều > 0, `criticalDays` phải ≤ `warningDays`. Nếu vi phạm, probe báo lỗi khi khởi tạo.
+Khi `warningDays` và `criticalDays` đều lớn hơn 0, đặt `criticalDays` nhỏ hơn hoặc bằng `warningDays`. Cấu hình không hợp lệ sẽ gây lỗi khi khởi tạo.
 </Warning>
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Mô tả |
 |---|---|---|---|
-| `vms.tls_cert.days_remaining` | gauge | days | Số ngày còn lại trước khi cert hết hạn. `-1` nếu TLS handshake thất bại |
+| `vms.tls_cert.days_remaining` | gauge | days | Số ngày còn lại trước khi chứng chỉ hết hạn. Giá trị là `-1` nếu bắt tay TLS thất bại. |
 
-## Status logic
+## Quy tắc xác định trạng thái
 
-| Điều kiện | Status | Severity |
+| Điều kiện | Trạng thái | Mức độ |
 |---|---|---|
 | `daysRemaining > warningDays` | `up` | `info` |
 | `daysRemaining ≤ warningDays` | `warning` | `warning` |
 | `daysRemaining ≤ criticalDays` | `critical` | `critical` |
-| TLS handshake thất bại | `down` | `critical` |
+| Bắt tay TLS thất bại | `down` | `critical` |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
 ```json
 {

@@ -1,34 +1,34 @@
 ---
 title: 'Probe: process_mon'
-description: 'Giám sát process đang chạy, count, CPU/memory và per-process detail'
+description: 'Theo dõi số lượng tiến trình và mức sử dụng CPU, bộ nhớ'
 ---
 
 ## Mô tả
 
-Probe `process_mon` kiểm tra process đang chạy trên host, đếm số lượng và tùy chọn thu thập CPU/memory aggregate hoặc per-process detail. Matching theo tên process (glob, case-insensitive) và tùy chọn executable path.
+Probe `process_mon` đếm các tiến trình đang chạy và có thể thu thập mức sử dụng CPU, bộ nhớ theo nhóm hoặc theo từng tiến trình. Probe đối chiếu tên tiến trình theo mẫu glob, không phân biệt chữ hoa và chữ thường, và có thể lọc thêm theo đường dẫn tệp thực thi.
 
-Yêu cầu platform adapter `ProcessAdapter`.
+Cần bộ điều hợp `ProcessAdapter`.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"process_mon"` |
-| `processName` | `string` | Có | — | Tên process cần match. Hỗ trợ glob (`*`, `?`, `[`). Case-insensitive. Ví dụ: `"nginx"`, `"java*"`, `"node*"` |
-| `executablePath` | `string` | Không | — | Đường dẫn executable đầy đủ để thu hẹp match (AND với processName). Exact match |
-| `minCount` | `int` | Không | `1` | Số process tối thiểu. Nếu count < minCount → status `down`, severity `critical` |
-| `maxCount` | `int` | Không | — | Số process tối đa. Nếu count > maxCount → status `warning`, severity `warning` |
-| `collectCpuMemory` | `bool` | Không | `false` | Thu thập tổng CPU% và memory bytes aggregate của tất cả process match |
-| `collectPerProcess` | `bool` | Không | `false` | Thu thập detail per-process (CPU, RSS, VMS, threads, FDs, disk I/O, uptime). Mỗi process có label `pid` và `name` |
-| `collectConnections` | `bool` | Không | = `collectPerProcess` | Thu thập số open connection của mỗi matched PID. Mặc định theo `collectPerProcess`. Cần `ConnAdapter` và có thể cần `CAP_SYS_PTRACE` |
-| `maxProcesses` | `int` | Không | `20` | Giới hạn số process emit per-process detail (busiest-by-CPU được giữ). Dùng để bound metric cardinality |
+| `processName` | `string` | Có | — | Mẫu glob của tên tiến trình, hỗ trợ `*`, `?` và `[`, không phân biệt chữ hoa và chữ thường. Ví dụ `"nginx"`, `"java*"`, `"node*"`. |
+| `executablePath` | `string` | Không | — | Đường dẫn đầy đủ đến tệp thực thi. Tiến trình phải khớp chính xác đường dẫn và khớp mẫu tên. |
+| `minCount` | `int` | Không | `1` | Số tiến trình tối thiểu. Dưới ngưỡng này, trạng thái là `down` với mức độ `critical`. |
+| `maxCount` | `int` | Không | — | Số tiến trình tối đa. Vượt ngưỡng này, trạng thái và mức độ đều là `warning`. |
+| `collectCpuMemory` | `bool` | Không | `false` | Thu thập tổng phần trăm CPU và tổng số byte bộ nhớ sử dụng của các tiến trình khớp bộ lọc. |
+| `collectPerProcess` | `bool` | Không | `false` | Thu thập chỉ số riêng cho từng tiến trình, gồm CPU, RSS, VMS, luồng, bộ mô tả tệp, I/O ổ đĩa và thời gian hoạt động. Mỗi tiến trình có nhãn `pid` và `name`. |
+| `collectConnections` | `bool` | Không | = `collectPerProcess` | Đếm kết nối đang mở theo từng PID khớp bộ lọc. Mặc định theo `collectPerProcess`. Cần `ConnAdapter` và có thể cần `CAP_SYS_PTRACE`. |
+| `maxProcesses` | `int` | Không | `20` | Giới hạn số tiến trình có số liệu chi tiết để kiểm soát số chuỗi chỉ số. Ưu tiên các tiến trình sử dụng nhiều CPU nhất. |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Labels | Điều kiện |
+| Chỉ số | Kiểu | Đơn vị | Nhãn | Điều kiện |
 |---|---|---|---|---|
-| `vms.process_mon.running` | status | — | — | Luôn emit |
-| `vms.process_mon.count` | gauge | — | — | Luôn emit |
+| `vms.process_mon.running` | status | — | — | Luôn ghi |
+| `vms.process_mon.count` | gauge | — | — | Luôn ghi |
 | `vms.process_mon.cpu_percent` | gauge | percent | — | `collectCpuMemory = true` |
 | `vms.process_mon.memory_bytes` | gauge | bytes | — | `collectCpuMemory = true` |
 | `vms.process.cpu_percent` | gauge | percent | `pid`, `name`, `user` | `collectPerProcess = true` |
@@ -38,12 +38,12 @@ Yêu cầu platform adapter `ProcessAdapter`.
 | `vms.process.num_fds` | gauge | — | `pid`, `name`, `user` | `collectPerProcess = true` |
 | `vms.process.disk_read_bytes` | counter | bytes | `pid`, `name`, `user` | `collectPerProcess = true` |
 | `vms.process.disk_write_bytes` | counter | bytes | `pid`, `name`, `user` | `collectPerProcess = true` |
-| `vms.process.uptime_seconds` | gauge | seconds | `pid`, `name`, `user` | `collectPerProcess = true` và process có createTime |
+| `vms.process.uptime_seconds` | gauge | seconds | `pid`, `name`, `user` | `collectPerProcess = true` và có thời điểm tạo tiến trình (createTime). |
 | `vms.process.num_connections` | gauge | — | `pid`, `name`, `user` | `collectConnections = true` |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
-**Kiểm tra nginx chạy ít nhất 1 process:**
+**Xác nhận nginx có ít nhất một tiến trình đang chạy**
 
 ```json
 {
@@ -54,7 +54,7 @@ Yêu cầu platform adapter `ProcessAdapter`.
 }
 ```
 
-**Per-process detail cho Java app:**
+**Thu thập chi tiết từng tiến trình Java**
 
 ```json
 {
@@ -70,6 +70,6 @@ Yêu cầu platform adapter `ProcessAdapter`.
 
 ## Lưu ý
 
-- `commandLinePattern` regex đã bị **loại bỏ** — dùng `processName` glob thay thế.
-- Khi `collectPerProcess = true` và số process match vượt `maxProcesses`, chỉ giữ các process có CPU% cao nhất.
-- Per-process detail cần platform adapter — trên một số OS hoặc user khác, một số field (CPU, memory, disk I/O) có thể trả về 0 nếu thiếu quyền.
+- Dùng mẫu glob `processName` thay cho biểu thức chính quy `commandLinePattern` đã bị loại bỏ.
+- Khi bật `collectPerProcess = true` và số tiến trình phù hợp vượt quá `maxProcesses`, probe giữ lại các tiến trình sử dụng CPU nhiều nhất.
+- Số liệu chi tiết từng tiến trình phụ thuộc vào bộ điều hợp của nền tảng. Khi thiếu quyền, một số giá trị như CPU, bộ nhớ hoặc I/O ổ đĩa có thể bằng 0.

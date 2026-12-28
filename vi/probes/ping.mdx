@@ -1,33 +1,33 @@
 ---
 title: 'Probe: ping'
-description: 'Kiểm tra host reachable bằng ICMP hoặc TCP fallback'
+description: 'Kiểm tra khả năng kết nối đến máy đích bằng ICMP hoặc TCP'
 ---
 
 ## Mô tả
 
-Probe `ping` kiểm tra host có reachable không bằng ICMP echo (unprivileged datagram socket). Nếu ICMP không khả dụng (thiếu `CAP_NET_RAW` hoặc `net.ipv4.ping_group_range` không bao gồm user chạy agent), probe tự động fallback sang TCP connect.
+Probe `ping` kiểm tra khả năng tiếp cận máy đích bằng ICMP echo qua socket datagram không đặc quyền. Nếu ICMP không khả dụng, chẳng hạn do thiếu `CAP_NET_RAW` hoặc `net.ipv4.ping_group_range` không bao gồm nhóm của tài khoản chạy agent, probe chuyển sang thử kết nối TCP.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"ping"` |
-| `host` | `string` | Có | — | Host hoặc IP cần ping |
-| `count` | `int` | Không | `3` | Số lần ping (1–10). Giá trị > 10 bị clamp về 10 |
-| `method` | `string` | Không | `""` (auto) | `"icmp"`: chỉ dùng ICMP. `"tcp_fallback"`: chỉ dùng TCP. Để trống: thử ICMP trước, fallback TCP nếu thất bại |
-| `fallbackPort` | `int` | Không | `443` | TCP port dùng khi fallback (1–65535) |
+| `host` | `string` | Có | — | Tên máy chủ hoặc địa chỉ IP cần kiểm tra. |
+| `count` | `int` | Không | `3` | Số lần thử (1–10). Giá trị lớn hơn 10 được giới hạn ở 10. |
+| `method` | `string` | Không | `""` (auto) | `"icmp"` chỉ dùng ICMP. `"tcp_fallback"` chỉ dùng TCP. Nếu bỏ trống, probe thử ICMP trước rồi chuyển sang TCP nếu ICMP không khả dụng. |
+| `fallbackPort` | `int` | Không | `443` | Cổng TCP dùng khi chuyển từ ICMP sang TCP (1–65535). |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Labels | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Nhãn | Mô tả |
 |---|---|---|---|---|
 | `vms.ping.status` | status | — | `method` | `up` hoặc `down` |
-| `vms.ping.latency_ms` | gauge | ms | `method` | Latency trung bình |
-| `vms.agent.permission_missing` | gauge | — | `capability=CAP_NET_RAW` | Emit khi ICMP bị chặn và probe chạy bằng TCP fallback |
+| `vms.ping.latency_ms` | gauge | ms | `method` | Độ trễ trung bình. |
+| `vms.agent.permission_missing` | gauge | — | `capability=CAP_NET_RAW` | Ghi khi ICMP bị chặn và probe chuyển sang kiểm tra TCP. |
 
-Label `method` có giá trị `"icmp"` hoặc `"tcp_fallback"`.
+Nhãn `method` có giá trị `"icmp"` hoặc `"tcp_fallback"`.
 
-## Ví dụ config
+## Ví dụ cấu hình
 
 ```json
 {
@@ -38,7 +38,7 @@ Label `method` có giá trị `"icmp"` hoặc `"tcp_fallback"`.
 }
 ```
 
-**Bắt buộc TCP fallback (bỏ qua ICMP):**
+**Chỉ kiểm tra bằng TCP**
 
 ```json
 {
@@ -51,6 +51,6 @@ Label `method` có giá trị `"icmp"` hoặc `"tcp_fallback"`.
 
 ## Lưu ý
 
-- ICMP unavailable được detect **1 lần khi khởi tạo**, không probe lại mỗi lần chạy.
-- Khi ICMP bị chặn, probe log warning 1 lần và emit `vms.agent.permission_missing{capability=CAP_NET_RAW}` mỗi lần chạy để gap hiển thị trên dashboard.
-- Để bật ICMP native trên Linux: cấp `CAP_NET_RAW` cho binary hoặc mở rộng `net.ipv4.ping_group_range`.
+- Probe xác định khả năng sử dụng ICMP một lần khi khởi tạo.
+- Khi ICMP bị chặn, probe ghi một cảnh báo và phát chỉ số `vms.agent.permission_missing{capability=CAP_NET_RAW}` mỗi lần chạy để hiển thị tình trạng thiếu quyền trên dashboard.
+- Trên Linux, có thể bật ICMP bằng cách cấp `CAP_NET_RAW` cho tệp thực thi hoặc mở rộng `net.ipv4.ping_group_range`.

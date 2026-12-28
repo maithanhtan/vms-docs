@@ -5,9 +5,9 @@ description: 'Check systemd or Windows service state'
 
 ## Description
 
-The `service_mon` probe checks the state of an OS service (systemd unit on Linux, Windows service on Windows). Supports expecting `running` or `stopped` state.
+The `service_mon` probe verifies the state of a systemd unit on Linux or a Windows service. Set the expected state to `running` or `stopped`.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -23,7 +23,7 @@ The `service_mon` probe checks the state of an OS service (systemd unit on Linux
 | `vms.service_mon.status` | status | `up` (matches) or `down` |
 | `vms.service_mon.restart_count` | counter | Restart count (systemd .service units only) |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -36,5 +36,5 @@ The `service_mon` probe checks the state of an OS service (systemd unit on Linux
 
 ## Notes
 
-- `manager` must match the host OS. Cross-OS (e.g. `systemd` on Windows) fails at construction.
-- `restart_count` is only available for systemd `.service` units.
+- Set `manager` for the agent operating system. A mismatch, such as `systemd` on Windows, prevents the probe from initializing.
+- `restart_count` is available for systemd `.service` units only.

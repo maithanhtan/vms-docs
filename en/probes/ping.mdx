@@ -5,17 +5,17 @@ description: 'Check host reachability via ICMP or TCP fallback'
 
 ## Description
 
-The `ping` probe checks host reachability using ICMP echo (unprivileged datagram socket). If ICMP is unavailable (missing `CAP_NET_RAW` or `net.ipv4.ping_group_range` doesn't cover the agent's user), it automatically falls back to TCP connect.
+The `ping` probe checks host reachability using ICMP echo over an unprivileged datagram socket. If ICMP is unavailable, for example because the agent lacks `CAP_NET_RAW` or its group is outside `net.ipv4.ping_group_range`, the probe attempts a TCP connection.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `type` | `string` | Yes | — | Must be `"ping"` |
 | `host` | `string` | Yes | — | Host or IP to ping |
-| `count` | `int` | No | `3` | Number of pings (1–10). Values > 10 are clamped |
-| `method` | `string` | No | `""` (auto) | `"icmp"`: ICMP only. `"tcp_fallback"`: TCP only. Empty: try ICMP first, fall back to TCP |
-| `fallbackPort` | `int` | No | `443` | TCP port for fallback (1–65535) |
+| `count` | `int` | No | `3` | Number of attempts (1–10). Values above 10 are capped at 10. |
+| `method` | `string` | No | `""` (auto) | `"icmp"` uses ICMP only. `"tcp_fallback"` uses TCP only. If omitted, the probe tries ICMP first and switches to TCP if needed. |
+| `fallbackPort` | `int` | No | `443` | TCP port for the fallback connection (1–65535). |
 
 ## Metrics
 
@@ -25,7 +25,7 @@ The `ping` probe checks host reachability using ICMP echo (unprivileged datagram
 | `vms.ping.latency_ms` | gauge | ms | `method` | Average latency |
 | `vms.agent.permission_missing` | gauge | — | `capability=CAP_NET_RAW` | Emitted when ICMP is blocked and probe uses TCP fallback |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -38,6 +38,6 @@ The `ping` probe checks host reachability using ICMP echo (unprivileged datagram
 
 ## Notes
 
-- ICMP unavailability is detected **once at construction**, not re-probed every run.
-- When ICMP is blocked, the probe emits `vms.agent.permission_missing{capability=CAP_NET_RAW}` every run so the gap is visible on dashboards.
-- To enable native ICMP on Linux: grant `CAP_NET_RAW` to the binary or expand `net.ipv4.ping_group_range`.
+- The probe checks whether ICMP is available during initialization.
+- If ICMP is blocked, the probe records `vms.agent.permission_missing{capability=CAP_NET_RAW}` on each run so the permission issue is visible on dashboards.
+- On Linux, you can enable ICMP by granting `CAP_NET_RAW` to the executable or expanding `net.ipv4.ping_group_range`.

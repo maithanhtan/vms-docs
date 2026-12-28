@@ -1,6 +1,6 @@
 ---
 title: 'Probe: k8s_mon'
-description: 'Monitor Kubernetes workloads, pods, nodes, and services'
+description: 'Monitor Kubernetes workloads, Pods, Nodes, and Services'
 ---
 
 <Warning>
@@ -9,11 +9,11 @@ This probe is on the development roadmap.
 
 ## Description
 
-The `k8s_mon` probe monitors Kubernetes resources: Deployment, DaemonSet, StatefulSet (replicas), Pod (readiness, restarts), Node (readiness), and Service (existence). Optional CPU/memory via metrics-server.
+The `k8s_mon` probe checks desired and available replicas for Deployments, DaemonSets, and StatefulSets, Pod readiness and restarts, Node readiness, and Service existence. You can also collect Pod CPU and memory usage from Metrics Server.
 
-Build tag `vms_heavy`. Uses in-cluster config + ServiceAccount. Requires RBAC get/list on the target resource.
+Requires a build with the `vms_heavy` tag, in-cluster configuration, and a ServiceAccount with RBAC get/list access to the target resource.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ Build tag `vms_heavy`. Uses in-cluster config + ServiceAccount. Requires RBAC ge
 | `namespace` | `string` | No | `"default"` | Kubernetes namespace |
 | `workloadKind` | `string` | Yes | — | Resource kind: `"Node"`, `"Pod"`, `"Deployment"`, `"DaemonSet"`, `"StatefulSet"`, `"Service"` |
 | `workloadName` | `string` | * | — | Specific resource name. One of `workloadName` or `labelSelector` required |
-| `labelSelector` | `string` | * | — | Label selector (e.g. `"app=core-api"`) |
+| `labelSelector` | `string` | * | — | Kubernetes label selector, such as `"app=core-api"`. |
 | `collectStats` | `bool` | No | `false` | Collect CPU/memory per pod via metrics-server |
 
 ## Metrics
@@ -41,14 +41,14 @@ Build tag `vms_heavy`. Uses in-cluster config + ServiceAccount. Requires RBAC ge
 | `vms.k8s_mon.pod.ready` | gauge | `kind`, `namespace`, `pod` |
 | `vms.k8s_mon.restart_count` | counter | `kind`, `namespace`, `pod` |
 
-### Stats (collectStats = true)
+### Resource metrics when collectStats is enabled
 
 | Metric | Type | Unit | Labels |
 |---|---|---|---|
 | `vms.k8s_mon.cpu_millicores` | gauge | millicores | `kind`, `namespace`, `pod` |
 | `vms.k8s_mon.memory_bytes` | gauge | bytes | `kind`, `namespace`, `pod` |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -62,7 +62,7 @@ Build tag `vms_heavy`. Uses in-cluster config + ServiceAccount. Requires RBAC ge
 
 ## Notes
 
-- Max **100 pods/nodes** emitted per run.
-- Missing RBAC → `unknown` status with `vms.agent.permission_missing{capability=kubernetes_rbac}`.
-- `collectStats` requires metrics-server installed. If absent, stats are silently skipped.
-- Build tag `vms_heavy` — not in default agent package.
+- Each run records metrics for up to **100 Pods or Nodes**.
+- If the ServiceAccount lacks the required RBAC permissions, the probe reports `unknown` and emits `vms.agent.permission_missing{capability=kubernetes_rbac}`.
+- `collectStats` requires Metrics Server in the cluster. If Metrics Server is unavailable, the probe skips resource metrics and continues the other checks.
+- The default agent package excludes this probe. Use a build with the `vms_heavy` tag.

@@ -1,6 +1,6 @@
 ---
 title: 'Probe: snmp_check'
-description: 'Polling SNMP OID từ thiết bị mạng'
+description: 'Đọc định kỳ các giá trị OID từ thiết bị mạng qua SNMP'
 ---
 
 <Warning>
@@ -9,48 +9,48 @@ Probe này đang trong kế hoạch phát triển.
 
 ## Mô tả
 
-Probe `snmp_check` poll giá trị OID từ thiết bị hỗ trợ SNMP. Hỗ trợ SNMPv2c (community string) và SNMPv3 (username + auth/privacy). Credential được resolve qua secret reference — không bao giờ log.
+Probe `snmp_check` đọc giá trị OID trên thiết bị hỗ trợ SNMP. Probe hỗ trợ SNMPv2c với chuỗi community và SNMPv3 với tên người dùng, xác thực và mã hóa. Thông tin xác thực được nạp qua tham chiếu bí mật và được loại khỏi nhật ký.
 
-Build tag `vms_heavy`.
+Yêu cầu bản dựng có thẻ `vms_heavy`.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"snmp_check"` |
-| `host` | `string` | Có | — | SNMP target host/IP |
-| `port` | `int` | Không | `161` | SNMP port |
+| `host` | `string` | Có | — | Tên máy chủ hoặc địa chỉ IP của thiết bị SNMP. |
+| `port` | `int` | Không | `161` | Cổng dịch vụ SNMP. |
 | `version` | `string` | Có | — | `"v2c"` hoặc `"v3"` |
-| `communitySecretRef` | `string` | Không | `"public"` (v2c) | Secret ref cho community string (v2c). Để trống = `"public"` |
-| `usernameSecretRef` | `string` | v3: Có | — | Secret ref cho SNMPv3 username |
-| `authProtocol` | `string` | Không | — | Auth protocol: `"md5"`, `"sha"`, `"sha224"`, `"sha256"`, `"sha384"`, `"sha512"` |
-| `authPasswordSecretRef` | `string` | Khi có authProtocol | — | Secret ref cho auth passphrase |
-| `privacyProtocol` | `string` | Không | — | Privacy protocol: `"des"`, `"aes"`, `"aes192"`, `"aes256"` |
-| `privPasswordSecretRef` | `string` | Khi có privacyProtocol | — | Secret ref cho privacy passphrase |
-| `oids` | `string[]` | Có | — | Danh sách OID cần GET. Ít nhất 1 OID |
+| `communitySecretRef` | `string` | Không | `"public"` (v2c) | Tham chiếu bí mật đến chuỗi community của SNMPv2c. Mặc định là `"public"` nếu bỏ trống. |
+| `usernameSecretRef` | `string` | v3: Có | — | Tham chiếu bí mật đến tên người dùng SNMPv3. |
+| `authProtocol` | `string` | Không | — | Giao thức xác thực, gồm `"md5"`, `"sha"`, `"sha224"`, `"sha256"`, `"sha384"` và `"sha512"`. |
+| `authPasswordSecretRef` | `string` | Khi có authProtocol | — | Tham chiếu bí mật đến mật khẩu xác thực. |
+| `privacyProtocol` | `string` | Không | — | Giao thức mã hóa, gồm `"des"`, `"aes"`, `"aes192"` và `"aes256"`. |
+| `privPasswordSecretRef` | `string` | Khi có privacyProtocol | — | Tham chiếu bí mật đến mật khẩu mã hóa. |
+| `oids` | `string[]` | Có | — | Danh sách OID cần đọc bằng lệnh GET. Cần ít nhất một OID. |
 
-## Secret resolution
+## Nạp thông tin xác thực
 
-Secret ref được resolve qua environment variable tại thời điểm khởi tạo probe. Nếu ref được cấu hình nhưng env var tương ứng không set → probe bị skip (lỗi khi khởi tạo) thay vì chạy với credential rỗng.
+Probe lấy giá trị bí mật từ biến môi trường tại thời điểm khởi tạo. Nếu đã cấu hình tham chiếu nhưng chưa đặt biến tương ứng, probe báo lỗi khởi tạo và không chạy.
 
-## SNMPv3 security levels
+## Mức bảo mật SNMPv3
 
-| authProtocol | privacyProtocol | Security level |
+| authProtocol | privacyProtocol | Mức bảo mật |
 |---|---|---|
 | (trống) | (trống) | NoAuthNoPriv |
 | có giá trị | (trống) | AuthNoPriv |
 | có giá trị | có giá trị | AuthPriv |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Labels | Mô tả |
+| Chỉ số | Kiểu | Nhãn | Mô tả |
 |---|---|---|---|
 | `vms.snmp.status` | status | — | `up` hoặc `down` |
-| `vms.snmp.value` | gauge | `oid` | Giá trị numeric của OID. OID non-numeric bị skip |
+| `vms.snmp.value` | gauge | `oid` | Giá trị số của OID. Probe bỏ qua các giá trị phi số. |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
-**SNMPv2c:**
+**Cấu hình SNMPv2c**
 
 ```json
 {
@@ -63,7 +63,7 @@ Secret ref được resolve qua environment variable tại thời điểm khởi
 }
 ```
 
-**SNMPv3 AuthPriv:**
+**Cấu hình SNMPv3 AuthPriv**
 
 ```json
 {
@@ -81,7 +81,7 @@ Secret ref được resolve qua environment variable tại thời điểm khởi
 
 ## Lưu ý
 
-- Connect fail hoặc timeout → status `down`, severity `warning`. Không phải lỗi agent.
-- Chỉ giá trị **numeric** được emit thành metric gauge. OID trả octet string, IP address, v.v. bị skip.
-- Timeout mặc định 5 giây, bị clamp bởi probe timeout từ scheduler nếu nhỏ hơn.
-- Build tag `vms_heavy` — không có trong package agent mặc định.
+- Nếu kết nối thất bại hoặc hết thời gian chờ, probe ghi `down` với mức độ `warning` và agent tiếp tục hoạt động.
+- Probe chỉ ghi giá trị số dưới dạng chỉ số tức thời. Các giá trị như chuỗi octet hoặc địa chỉ IP được bỏ qua.
+- Thời gian chờ mặc định là 5 giây. Nếu bộ lập lịch đặt giới hạn thấp hơn, probe dùng giới hạn đó.
+- Gói agent mặc định không bao gồm probe này. Sử dụng bản dựng có thẻ `vms_heavy`.

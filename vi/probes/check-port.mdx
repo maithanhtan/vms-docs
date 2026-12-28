@@ -1,31 +1,31 @@
 ---
 title: 'Probe: check_port'
-description: 'Kiểm tra TCP port đang mở hoặc đóng'
+description: 'Kiểm tra trạng thái mở hoặc đóng của cổng TCP'
 ---
 
 ## Mô tả
 
-Probe `check_port` thực hiện TCP connect để kiểm tra port trên host có reachable không. Hỗ trợ cả trường hợp kỳ vọng port mở (mặc định) và kỳ vọng port đóng.
+Probe `check_port` thử kết nối TCP đến một cổng trên máy chủ đích. Mặc định, probe kiểm tra cổng có mở hay không. Có thể cấu hình để xác nhận cổng đóng.
 
-Đây là active check — emit cả metric và check result với latency.
+Mỗi lần chạy ghi chỉ số, kết quả kiểm tra và độ trễ kết nối.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"check_port"` |
-| `host` | `string` | Có | — | Host hoặc IP cần kiểm tra |
-| `port` | `int` | Có | — | TCP port (1–65535) |
-| `expectOpen` | `bool` | Không | `true` | `true`: kỳ vọng port mở → status `up` khi connect thành công. `false`: kỳ vọng port đóng → status `up` khi connect thất bại |
+| `host` | `string` | Có | — | Tên máy chủ hoặc địa chỉ IP cần kiểm tra. |
+| `port` | `int` | Có | — | Cổng TCP (1–65535). |
+| `expectOpen` | `bool` | Không | `true` | `true` yêu cầu cổng mở và trả `up` khi kết nối thành công. `false` yêu cầu cổng đóng và trả `up` khi không kết nối được. |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Mô tả |
 |---|---|---|---|
 | `vms.check_port.status` | status | — | `up` hoặc `down` |
-| `vms.check_port.latency_ms` | gauge | ms | Thời gian TCP connect |
+| `vms.check_port.latency_ms` | gauge | ms | Thời gian thiết lập kết nối TCP. |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
 ```json
 {
@@ -36,7 +36,7 @@ Probe `check_port` thực hiện TCP connect để kiểm tra port trên host c�
 }
 ```
 
-**Kiểm tra port phải đóng:**
+**Xác nhận cổng đóng**
 
 ```json
 {
@@ -49,5 +49,5 @@ Probe `check_port` thực hiện TCP connect để kiểm tra port trên host c�
 
 ## Lưu ý
 
-- Khi kết quả không khớp kỳ vọng (port mở mà expect đóng, hoặc ngược lại), severity là `critical`.
-- Connect thất bại do network là kết quả bình thường (`status=down`), không phải lỗi agent.
+- Khi trạng thái cổng khác kỳ vọng, kết quả có mức độ `critical`.
+- Nếu kết nối thất bại do lỗi mạng, probe ghi kết quả `status=down` và agent tiếp tục hoạt động.

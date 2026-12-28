@@ -1,6 +1,6 @@
 ---
 title: 'Probe: wmi_perf'
-description: 'Run WMI queries on Windows'
+description: 'Configure WMI performance counter queries on Windows'
 ---
 
 <Warning>
@@ -9,11 +9,11 @@ This probe is on the development roadmap.
 
 ## Description
 
-The `wmi_perf` probe runs WMI (Windows Management Instrumentation) queries to collect performance counters from Windows hosts. WMI is a Windows-only API — reports unsupported on non-Windows.
+The `wmi_perf` probe is designed to collect performance counters through Windows Management Instrumentation (WMI). The agent reports the probe as unsupported on other operating systems.
 
-This probe is on the development roadmap.
+The current implementation validates configuration and credentials. Windows WMI/COM query execution is planned.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -21,10 +21,10 @@ This probe is on the development roadmap.
 | `host` | `string` | No | — | Windows host target. Empty = localhost |
 | `namespace` | `string` | No | — | WMI namespace (e.g. `"root\\cimv2"`) |
 | `query` | `string` | Yes | — | WMI query string |
-| `usernameSecretRef` | `string` | No | — | Secret ref for username |
-| `passwordSecretRef` | `string` | No | — | Secret ref for password |
+| `usernameSecretRef` | `string` | No | — | Secret reference for the username. |
+| `passwordSecretRef` | `string` | No | — | Secret reference for the password. |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -37,6 +37,6 @@ This probe is on the development roadmap.
 
 ## Notes
 
-- **Windows only**. Reports unsupported on Linux/macOS.
-- Build tag `vms_heavy` — not in default agent package.
-- WMI query execution is currently deferred — config validation only.
+- Windows is required. The agent reports the probe as unsupported on Linux and macOS.
+- The default agent package excludes this probe. Use a build with the `vms_heavy` tag.
+- The current implementation validates the configuration only. WMI query execution is planned.

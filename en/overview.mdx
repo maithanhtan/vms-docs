@@ -14,17 +14,17 @@ mode: 'wide'
   <div style={{ width: '25%', height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-light) 50%, var(--accent-dark) 100%)' }} />
 </div>
 
-Vero Monitor Service (VMS) is the setup and operations documentation for end-to-end monitoring across infrastructure, services, user checks, and business flows.
+Vero Monitor Service (VMS) monitors infrastructure, services, user experience, and business flows. This documentation covers deploying and operating VMS.
 
 <CardGroup cols={3}>
   <Card title="VMS Master" icon="server">
-    Set up the central control plane for dashboards, alerting, synthetic checks, topology, metric storage, and operator access.
+    Deploy the control plane for dashboards, alerts, synthetic checks, service topology, metric storage, and operator access.
   </Card>
-  <Card title="Agent Collector" icon="satellite-dish">
-    Deploy collectors close to monitored systems to capture host metrics, processes, ports, service health, and connections.
+  <Card title="Agent collector" icon="satellite-dish">
+    Deploy agents close to monitored systems to collect host metrics, process and port information, service health, and connections.
   </Card>
   <Card title="Troubleshooting" icon="screwdriver-wrench">
-    Standardize fixes for missing collectors, stale dashboards, alert noise, pre-market failures, and health-check issues.
+    Diagnose disconnected agents, dashboards with stale data, repeated alerts, and failed health or readiness checks.
   </Card>
 </CardGroup>
 
@@ -39,7 +39,7 @@ Vero Monitor Service (VMS) is the setup and operations documentation for end-to-
 
 ## Deployment scope
 
-| Area | Basic Scope | Advanced Scope |
+| Area | Basic scope | Advanced scope |
 |---|---|---|
 | Infrastructure | Host-level monitoring for all hosts and system infrastructure | Basic plus deeper analysis when approved |
 | Service | Process, open port, TCP/HTTP probe, dependency connection | DBM, MQM, APM, distributed tracing |
@@ -58,21 +58,21 @@ Vero Monitor Service (VMS) is the setup and operations documentation for end-to-
 | Vero Synthetic Engine | Runs scheduled synthetic checks, 08:30 readiness checks, and post-change checks |
 | Log Center | Centralizes, indexes, and searches logs when included in advanced scope |
 | Vero Tracing / APM / RUM | Adds root-cause analysis when systems have approved instrumentation |
-| Vero Runbook Engine | Request -> Approve -> Bot Execute workflow for approved actions |
+| Vero Runbook Engine | Accepts requests, manages approval, and executes approved actions automatically |
 
 ## How to use these docs
 
 <Steps>
-  <Step title="Understand the VMS scope">
-    Start with the overview to understand the four monitoring layers, VMS components, and Basic/Advanced boundaries.
+  <Step title="Determine the monitoring scope">
+    Identify the applicable monitoring layers, VMS components, and deployment scope.
   </Step>
-  <Step title="Set up the VMS master">
-    Use the master guideline to prepare namespace, storage, secrets, ingress, dashboards, alerting, and readiness jobs.
+  <Step title="Deploy VMS Master">
+    Follow the deployment guide to prepare the namespace, storage, Secrets, Ingress, dashboards, alerts, and readiness jobs.
   </Step>
-  <Step title="Set up agent collectors">
-    Use the collector guideline to deploy agents near hosts and services, apply standard tags, and confirm data reaches the master.
+  <Step title="Deploy agent collectors">
+    Install agents close to monitored systems, apply the required labels, and verify that data reaches VMS Master.
   </Step>
-  <Step title="Troubleshoot operations">
-    Use troubleshooting for collector, dashboard, alert, synthetic check, and connection issues.
+  <Step title="Troubleshoot VMS">
+    Use the troubleshooting guide to diagnose agent, dashboard, alert, synthetic check, and connectivity issues.
   </Step>
 </Steps>

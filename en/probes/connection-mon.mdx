@@ -1,26 +1,26 @@
 ---
 title: 'Probe: connection_mon'
-description: 'Monitor TCP connection between a process and a service endpoint (bidirectional)'
+description: 'Monitor TCP connections in both directions between a process and a service endpoint'
 ---
 
 ## Description
 
-The `connection_mon` probe checks whether a specific process currently holds an ESTABLISHED TCP connection to a service endpoint. Designed for "trace between two servers" — verifying connectivity between systems.
+The `connection_mon` probe checks whether a process maintains an established TCP connection to a service endpoint. Use it to verify a connection between two hosts.
 
-**Bidirectional matching**: The same config can be deployed on **both ends**:
-- **Forward**: this host is the source (local = source, remote = dest service)
-- **Reverse**: this host is the dest (local = dest service, remote = source)
+You can apply the same configuration at either end of the connection.
+- **Forward**. The local host is the source and the remote endpoint is the destination service.
+- **Reverse**. The local host is the destination service and the remote endpoint is the source.
 
-Requires both `ProcessAdapter` and `ConnAdapter`.
+Requires both `ProcessAdapter` and `ConnAdapter`. The probe detects the connection direction and reports it in the `direction` label.
 
-## Config fields
+## Configuration fields
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `type` | `string` | Yes | — | Must be `"connection_mon"` |
 | `name` | `string` | Yes | — | Connection link identifier |
 | `processName` | `string` | Yes | — | Process name glob (case-insensitive, same as `process_mon`) |
-| `executablePath` | `string` | No | — | Executable path to narrow match (ANDed) |
+| `executablePath` | `string` | No | — | Executable path to filter by. The process must match both the name and path. |
 | `destServiceIp` | `string` | Yes | — | Destination service IP (well-known end) |
 | `destServicePort` | `int` | Yes | — | Destination service port (1–65535) |
 | `sourceServiceIp` | `string` | No | — | Source IP (optional filter) |
@@ -35,7 +35,7 @@ Requires both `ProcessAdapter` and `ConnAdapter`.
 | `vms.connection_mon.up` | gauge | (same) | `1` = ESTABLISHED connection found, `0` = none |
 | `vms.agent.permission_missing` | gauge | `capability=CAP_SYS_PTRACE` | When agent cannot attribute sockets to PIDs |
 
-## Example config
+## Configuration examples
 
 ```json
 {
@@ -49,6 +49,6 @@ Requires both `ProcessAdapter` and `ConnAdapter`.
 
 ## Notes
 
-- Only TCP `ESTABLISHED` state is considered "normal/healthy".
-- Same config deployed on both ends: host A sees `direction=forward`, host B sees `direction=reverse`.
-- Without `CAP_SYS_PTRACE`, a process owned by another user shows 0 connections (false negative) with `vms.agent.permission_missing` emitted.
+- The probe counts TCP connections in the `ESTABLISHED` state.
+- With the same configuration at both ends, host A reports `direction=forward` and host B reports `direction=reverse`.
+- Without `CAP_SYS_PTRACE`, an agent may report zero connections for a process owned by another user. The probe records `vms.agent.permission_missing` to indicate the permission issue.

@@ -1,43 +1,43 @@
 ---
 title: 'Probe: log_mon'
-description: 'Đếm log line match pattern trong file'
+description: 'Đếm các dòng nhật ký mới khớp với mẫu cấu hình'
 ---
 
 <Info>
-Probe này hiện dừng ở mức trải nghiệm.
+Probe này đang ở giai đoạn thử nghiệm.
 </Info>
 
 ## Mô tả
 
-Probe `log_mon` tail file log, đếm số dòng mới match `includePattern` (và không match `excludePattern`). Probe track byte offset giữa các lần chạy — chỉ đếm dòng mới append, reset khi file bị truncate/rotate.
+Probe `log_mon` đếm các dòng mới khớp `includePattern` và không khớp `excludePattern`. Probe lưu vị trí đọc theo byte để chỉ xử lý nội dung mới, rồi đặt lại vị trí khi tệp bị cắt ngắn hoặc luân chuyển.
 
-## Config fields
+## Trường cấu hình
 
-| Field | Type | Bắt buộc | Default | Mô tả |
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `type` | `string` | Có | — | Phải là `"log_mon"` |
-| `filePath` | `string` | Có | — | Đường dẫn file log cần scan |
-| `includePattern` | `string` | Có | — | Regex match dòng cần đếm (ví dụ `"ERROR\|FATAL"`) |
-| `excludePattern` | `string` | Không | — | Regex loại trừ dòng dù đã match include (ví dụ `"healthcheck"`) |
-| `maxAgeSeconds` | `int64` | Không | — | Nếu file không thay đổi trong khoảng thời gian này (giây), bỏ qua scan |
-| `readFromEnd` | `bool` | Không | `true` | `true`: lần chạy đầu tiên bắt đầu từ cuối file (chỉ đếm dòng mới). `false`: đọc từ đầu file |
+| `filePath` | `string` | Có | — | Đường dẫn tệp nhật ký cần kiểm tra. |
+| `includePattern` | `string` | Có | — | Biểu thức chính quy khớp các dòng cần đếm, chẳng hạn `"ERROR\|FATAL"`. |
+| `excludePattern` | `string` | Không | — | Biểu thức chính quy loại trừ dòng dù đã khớp mẫu cần đếm, chẳng hạn `"healthcheck"`. |
+| `maxAgeSeconds` | `int64` | Không | — | Bỏ qua tệp nếu tệp không thay đổi trong khoảng thời gian này, tính bằng giây. |
+| `readFromEnd` | `bool` | Không | `true` | `true` chỉ đếm dòng mới tính từ cuối tệp trong lần chạy đầu. `false` đọc từ đầu tệp. |
 
-## Metrics
+## Chỉ số
 
-| Metric | Type | Unit | Mô tả |
+| Chỉ số | Kiểu | Đơn vị | Mô tả |
 |---|---|---|---|
-| `vms.log_mon.match_count` | gauge | — | Số dòng match trong lần chạy này |
+| `vms.log_mon.match_count` | gauge | — | Số dòng khớp mẫu trong lần chạy. |
 
-## Status logic
+## Quy tắc xác định trạng thái
 
-| Điều kiện | Status | Severity |
+| Điều kiện | Trạng thái | Mức độ |
 |---|---|---|
 | `match_count = 0` | `up` | `info` |
 | `match_count > 0` | `warning` | `warning` |
-| File không tồn tại | `down` | `warning` |
-| File không đọc được | `down` | `warning` |
+| Tệp không tồn tại | `down` | `warning` |
+| Tệp không đọc được | `down` | `warning` |
 
-## Ví dụ config
+## Ví dụ cấu hình
 
 ```json
 {
@@ -49,7 +49,7 @@ Probe `log_mon` tail file log, đếm số dòng mới match `includePattern` (v
 }
 ```
 
-**Đếm slow query trong MySQL log:**
+**Đếm truy vấn chậm trong nhật ký MySQL**
 
 ```json
 {
@@ -62,7 +62,7 @@ Probe `log_mon` tail file log, đếm số dòng mới match `includePattern` (v
 
 ## Lưu ý
 
-- Mỗi lần chạy đọc tối đa **8 MiB** — phần còn lại sẽ được đọc ở lần chạy tiếp.
-- Chỉ đếm dòng **hoàn chỉnh** (kết thúc bằng `\n`). Dòng chưa hoàn chỉnh chờ lần chạy sau.
-- File bị truncate (size giảm dưới offset) → offset reset về 0 và đọc lại từ đầu.
-- Scheduler đảm bảo không có 2 lần chạy cùng probe chồng lấn nhau.
+- Mỗi lần chạy đọc tối đa **8 MiB**. Phần còn lại được xử lý ở lần chạy tiếp theo.
+- Chỉ đếm dòng hoàn chỉnh, kết thúc bằng `\n`. Dòng chưa hoàn chỉnh được xử lý ở lần chạy tiếp theo.
+- Khi kích thước tệp giảm xuống dưới vị trí đã lưu, probe đặt lại vị trí về 0 và đọc từ đầu.
+- Bộ lập lịch ngăn các lần chạy của cùng một probe chồng lấn.

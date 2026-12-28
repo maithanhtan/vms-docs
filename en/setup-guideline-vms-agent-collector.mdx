@@ -1,62 +1,62 @@
 ---
-title: 'Setup guideline VMS agent collector'
-description: 'Deploy agents by script and configure probe monitoring'
+title: 'Install the VMS agent collector'
+description: 'Install, verify, and manage the VMS agent collector on Linux and Windows'
 ---
 
 <div style={{ width: '100%', height: 4, marginBottom: 24, borderRadius: 2, background: 'rgba(0,0,0,0.08)' }}>
   <div style={{ width: '75%', height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-light) 50%, var(--accent-dark) 100%)' }} />
 </div>
 
-The VMS agent collector runs on the customer host to collect metrics, checks, and logs, then pushes them to VMS Master over HTTPS.
+The VMS agent collector runs on the host under monitoring. It sends metrics, check results, and logs to VMS Master over HTTPS.
 
-## Agent Deployment Overview
+## Agent deployment model
 
 ![VMS Agent Deployment](/images/vms_agent_deployment.png)
 
 ---
 
-## Prerequisites (Agent)
+## Prerequisites
 
-| Prerequisite | Description |
+| Item | Requirement |
 |---|---|
-| OS | **Linux** or **Windows** |
-| Connection | Outbound HTTPS to `INGRESS_URL` |
+| Operating system | **Linux** or **Windows** |
+| Connectivity | Allow outbound HTTPS to `INGRESS_URL` |
 
 ---
 
 
-## Deployment Flow on Linux
+## Install on Linux
 
 <Steps>
-  <Step title="1. Run the install script">
-    - **Step**: On the target host, run the script (no sudo required):
+  <Step title="1. Run the installation script">
+    - Run the script on the target host as a standard user.
       ```bash
       curl -fsSL "<agent.sh link>" | sh
       ```
-    - **Check**: The script prints `Step 1/6 ... 6/6` progress.
-    - **Result**: `SUCCESS (verified): vms-monitor-agent <version> installed`.
+    - Watch for progress from `Step 1/6 ... 6/6`.
+    - Confirm the message `SUCCESS (verified): vms-monitor-agent <version> installed`.
 
     ![Output of the agent install script on Linux](/images/agent-install/01-install.png)
   </Step>
 
   <Step title="2. Check the service">
-    - **Step**: Query the service status:
+    - Check the service status.
       ```bash
       systemctl --user status vms-monitor-agent --no-pager
       ```
-    - **Check**: Status shows `active (running)`.
-    - **Result**: Binary at `~/.local/bin/vms-monitor-agent`, config at `~/.config/vms-monitor-agent/agent.env`.
+    - Confirm that the status is `active (running)`.
+    - The executable is at `~/.local/bin/vms-monitor-agent` and the configuration is at `~/.config/vms-monitor-agent/agent.env`.
 
     ![vms-monitor-agent service active and running](/images/agent-install/02-service-status.png)
   </Step>
 
   <Step title="3. Verify connection logs">
-    - **Step**: Tail live logs:
+    - Follow the live service logs.
       ```bash
       journalctl --user -u vms-monitor-agent -f
       ```
-    - **Check**: Look for the `agent started` line with `agentKey`, `probes`, and `configVersion`.
-    - **Result**: A JSON log line appears, e.g.:
+    - Look for an `agent started` entry with `agentKey`, `probes`, and `configVersion`.
+    - The agent records logs in JSON format.
       ```json
       {"level":"INFO","msg":"agent started","agentKey":"web-01/appuser","configVersion":12,"probes":8}
       ```
@@ -65,87 +65,87 @@ The VMS agent collector runs on the customer host to collect metrics, checks, an
   </Step>
 </Steps>
 
-Once installed, the agent appears in **Agent Config (FLEET)** on the Dashboard (`https://<VMS_MASTER_IP>/dashboards/agent-config`):
+After installation, confirm that the agent appears in **Agent Config (FLEET)** in VMS Dashboard (`https://<VMS_MASTER_IP>/dashboards/agent-config`).
 
 ![Agent online in the FLEET panel on the Dashboard](/images/agent-install/09-agent-online.png)
 
 ---
 
-## Deployment Flow on Windows
+## Install on Windows
 
 <Steps>
-  <Step title="1. Run the install script">
-    - **Step**: Open PowerShell (no Administrator required):
+  <Step title="1. Run the installation script">
+    - Open PowerShell as a standard user.
       ```powershell
       irm "<agent.ps1 link>" | iex
       ```
-    - **Check**: The script prints `Step 1/6 ... 6/6` progress.
-    - **Result**: `SUCCESS (verified): vms-monitor-agent <version> installed`.
+    - Watch for progress from `Step 1/6 ... 6/6`.
+    - Confirm the message `SUCCESS (verified): vms-monitor-agent <version> installed`.
   </Step>
 
   <Step title="2. Check the agent status">
-    - **Step**: Inspect the auto-start task and the agent process:
+    - Check the startup task and the agent process.
       ```powershell
       Get-ScheduledTask -TaskName vms-monitor-agent
       Get-Process vms-monitor-agent
       ```
-    - **Check**: The task exists and an agent process is running.
-    - **Result**: Binary at `%LOCALAPPDATA%\vms-monitor-agent\vms-monitor-agent.exe`.
+    - Confirm that the task exists and the agent process is running.
+    - The executable is at `%LOCALAPPDATA%\vms-monitor-agent\vms-monitor-agent.exe`.
   </Step>
 
-  <Step title="3. Check logs / version">
-    - **Step**: Print the version:
+  <Step title="3. Verify version and connectivity">
+    - Display the version information.
       ```powershell
       & "$env:LOCALAPPDATA\vms-monitor-agent\vms-monitor-agent.exe" version
       ```
-    - **Check**: Prints version, commit, and build date.
-    - **Result**: Agent is online on the Dashboard.
+    - Check the version, commit, and build date.
+    - Confirm that the agent is online in VMS Dashboard.
   </Step>
 </Steps>
 
 ---
 
-## Managing the agent from the command line
+## Manage the agent from the command line
 
-After install, open a **new terminal/PowerShell** and use the `vms-monitor-agent` command (no `sudo`/Administrator needed).
+After installation, open a new terminal or PowerShell window and run `vms-monitor-agent` as a standard user.
 
-| Command | What it does |
+| Command | Description |
 |---|---|
-| `vms-monitor-agent status` | Show installed / running / auto-start / version |
-| `vms-monitor-agent start` | Start and enable auto-start at login/boot |
-| `vms-monitor-agent stop` | Stop **permanently** and disable auto-start — it will **not** come back |
-| `vms-monitor-agent restart` | Restart, leaving auto-start unchanged |
-| `vms-monitor-agent uninstall` | Self-remove the agent (add `--purge` to also wipe state) |
-| `vms-monitor-agent version` | Print version, commit, build date |
-| `vms-monitor-agent help` | Print the full usage guide |
+| `vms-monitor-agent status` | Displays installation status, running state, automatic startup settings, and version |
+| `vms-monitor-agent start` | Starts the agent and enables automatic startup at login or boot |
+| `vms-monitor-agent stop` | Stops the agent and disables automatic startup |
+| `vms-monitor-agent restart` | Restarts the agent and retains the current automatic startup setting |
+| `vms-monitor-agent uninstall` | Removes the agent. Add `--purge` to delete its stored state |
+| `vms-monitor-agent version` | Displays the version, commit, and build date |
+| `vms-monitor-agent help` | Displays usage information |
 
-`status` shows whether the agent is installed / running / auto-start / version:
+Use `status` to verify the current running state and automatic startup settings.
 
 ![Output of vms-monitor-agent status](/images/agent-install/04-agent-status.png)
 
-`stop` (permanent) then `start` again — notice `running` and `auto-start` change accordingly:
+The example below shows how the `running` and `auto-start` fields change after `stop` followed by `start`.
 
 ![Agent stop and start lifecycle](/images/agent-install/05-lifecycle.png)
 
 <Info>
-**`stop` is permanent**: it stops the process and disables auto-start. The agent **does not come back after a reboot**. Use `start` to resume or `uninstall` to remove.
+The `stop` command terminates the process and disables automatic startup after a reboot. Use `start` to resume or `uninstall` to remove the agent.
 
-If `command not found`, open a new shell or use the full path (`~/.local/bin/vms-monitor-agent` on Linux, `%LOCALAPPDATA%\vms-monitor-agent\vms-monitor-agent.exe` on Windows).
+If the shell reports `command not found`, open a new window or use the full path (`~/.local/bin/vms-monitor-agent` on Linux or `%LOCALAPPDATA%\vms-monitor-agent\vms-monitor-agent.exe` on Windows).
 </Info>
 
 ---
 
-## Updating the agent
+## Update the agent
 
-Re-run the install command:
+Run the installation command for your operating system again.
 
 - **Linux**:
   ```bash
   curl -fsSL "<agent.sh link>" | sh
   ```
-  The script compares versions and asks before replacing the binary.
+  The script compares versions and prompts before replacing the executable.
   
-  If already up to date, the script reports `already current`:
+  If the latest version is installed, the script reports `already current`.
 
   ![Re-running the install command when already on the latest version](/images/agent-install/07-update.png)
 
@@ -156,9 +156,9 @@ Re-run the install command:
 
 ---
 
-## Uninstalling the agent
+## Uninstall the agent
 
-Run `uninstall` from the binary, or re-fetch the script with `uninstall`:
+Run `uninstall` from the executable or run the installation script again with the `uninstall` argument.
 
 - **Linux**:
   ```bash
@@ -180,9 +180,9 @@ Run `uninstall` from the binary, or re-fetch the script with `uninstall`:
 
 ---
 
-## Troubleshooting
+## Troubleshoot installation
 
-| Symptoms | Likely Cause | Resolution |
+| Symptom | Common cause | Resolution |
 |---|---|---|
-| Agent fails to start immediately | Missing ingress URL or API key | Check agent logs for the error detail |
-| `401` Authentication blocked | Invalid or rotated API key | Get a new key from VMS Master and re-run the script |
+| Agent fails to start | The ingest URL or API key is missing | Check the agent logs for the missing value |
+| `401` authentication error | The API key is invalid or has been rotated | Obtain a new key from VMS Master and rerun the installation script |
