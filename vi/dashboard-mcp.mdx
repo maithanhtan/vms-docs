@@ -29,13 +29,9 @@ Yêu cầu ứng dụng gọi `whoami` để xác nhận tài khoản và vai tr
 
 ## Kiểm tra truy vấn, quản lý dashboard và cảnh báo
 
-| Tác vụ | Công cụ MCP |
-| --- | --- |
-| Xem lược đồ và mẫu dashboard | Dùng `dashboard_schema`, `dashboard_templates` và `metrics_schema`. |
-| Kiểm tra truy vấn | Dùng `metrics_query` để thực hiện truy vấn chỉ đọc trên InfluxDB, PostgreSQL hoặc đường dẫn PostgREST được phép. Chọn khoảng thời gian, chẳng hạn `{"range":"1h"}`, rồi kiểm tra các cột và dòng dữ liệu mẫu. |
-| Xem trước và tạo dashboard | Dùng `dashboard_test_panel` để chạy truy vấn của thành phần đang soạn. Kiểm tra kết quả từng truy vấn, dùng `dashboard_validate` để kiểm tra toàn bộ cấu hình rồi lưu bằng `dashboard_create`. |
-| Chỉnh sửa hoặc xóa dashboard | Dùng `dashboard_get` để lấy slug, mã định danh của các thành phần và `updatedAt`. Khi cập nhật bằng `dashboard_patch`, truyền `expectedUpdatedAt` để phát hiện chỉnh sửa đồng thời. Dùng `dashboard_delete` để xóa vĩnh viễn dashboard theo slug. |
-| Cấu hình cảnh báo | Dùng `alert_rule_create` với `enabled: false` để tạo quy tắc ở trạng thái tắt. Kiểm tra truy vấn, ngưỡng và cấu hình thông báo trước khi bật. Thay đổi cấu hình cảnh báo cần vai trò `ops` hoặc `admin`. |
+Dùng `metrics_query` để kiểm tra cột và dữ liệu mẫu. Chạy `dashboard_test_panel` để xem trước từng truy vấn của thành phần trước khi lưu dashboard.
+
+Xem chức năng, tham số và quyền của từng công cụ trong [danh mục 75 công cụ VMS MCP](/vi/dashboard-mcp-tools).
 
 ## Xử lý lỗi kết nối
 

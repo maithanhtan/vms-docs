@@ -1,0 +1,151 @@
+---
+title: 'Danh mục công cụ VMS MCP'
+description: 'Tra cứu chức năng, tham số và quyền truy cập của từng công cụ VMS MCP.'
+---
+
+VMS MCP cung cấp **75 công cụ** qua `/api/mcp`. Claude Code và Codex dùng cùng danh mục. Quyền thực thi phụ thuộc vào tài khoản VMS gắn với khóa API. Dùng `whoami` để xác minh tài khoản và `tools/list` để lấy lược đồ đầu vào từ máy chủ.
+
+[Hướng dẫn kết nối Claude Code và Codex](/vi/dashboard-mcp)
+
+Trong bảng, `?` đánh dấu tham số tùy chọn. **Đọc** bao gồm tra cứu, xác thực và xem trước. **Thay đổi** bao gồm cập nhật cấu hình, xóa dữ liệu hoặc kích hoạt một tác vụ.
+
+## Danh tính và quyền
+
+| Công cụ | Thao tác | Tham số | Chức năng |
+| --- | --- | --- | --- |
+| `whoami` | Đọc | — | Xem tài khoản, vai trò, quyền dashboard và mã định danh khóa API đang dùng. |
+
+## Dashboard và truy vấn
+
+Chủ sở hữu hoặc quản trị viên có thể sửa và xóa dashboard. Với `dashboard_update` hoặc `dashboard_patch`, truyền `expectedUpdatedAt` từ lần đọc `dashboard_get` gần nhất để phát hiện chỉnh sửa đồng thời.
+
+| Công cụ | Thao tác | Tham số | Chức năng |
+| --- | --- | --- | --- |
+| `dashboard_schema` | Đọc | `full`? | Xem loại thành phần hiển thị, ánh xạ trường, nguồn dữ liệu và vị trí menu. Dùng `full: true` để lấy lược đồ cấu hình đầy đủ. |
+| `dashboard_templates` | Đọc | `id`? | Liệt kê mẫu tích hợp hoặc lấy cấu hình của một mẫu theo `id`. |
+| `dashboard_list` | Đọc | `scope`? | Liệt kê dashboard Builder của tài khoản. Dùng `scope: "all"` với quyền quản trị để xem mọi chủ sở hữu. |
+| `dashboard_get` | Đọc | `slug`, `view`?, `panelId`? | Đọc dashboard theo `slug`. Chọn cấu hình đầy đủ, bản tóm tắt hoặc một thành phần theo `panelId`. |
+| `dashboard_validate` | Đọc | `config` | Kiểm tra toàn bộ cấu hình. Trả về số thành phần hoặc lỗi theo đường dẫn trường. |
+| `metrics_schema` | Đọc | — | Đọc danh sách phép đo, nhãn và trường hiện có trong InfluxDB. |
+| `metrics_query` | Đọc | `query`, `source`?, `window`?, `timeZone`?, `maxRows`? | Chạy một truy vấn chỉ đọc trên InfluxDB, PostgreSQL hoặc đường dẫn PostgREST được phép. Trả về cột, dòng mẫu và chuỗi dữ liệu khi có. |
+| `dashboard_test_panel` | Đọc | `panel`, `window`?, `timeZone`?, `maxRows`? | Chạy các truy vấn của thành phần đang soạn. Trả về kết quả theo từng truy vấn, kể cả truy vấn bị lỗi. |
+| `dashboard_create` | Thay đổi | `title`, `templateId`?, `config`? | Tạo dashboard trống, từ `templateId` hoặc từ `config`. Trả về slug và mã thành phần. |
+| `dashboard_update` | Thay đổi | `slug`, `title`?, `config`, `expectedUpdatedAt`? | Thay thế toàn bộ cấu hình dashboard. Có thể đổi tên trong cùng yêu cầu. |
+| `dashboard_patch` | Thay đổi | `slug`, `title`?, `settings`?, `upsertPanels`?, `removePanelIds`?, `expectedUpdatedAt`? | Đổi tên, sửa thiết lập hoặc thêm, thay thế, xóa từng thành phần theo mã định danh. |
+| `dashboard_delete` | Thay đổi | `slug` | Xóa vĩnh viễn dashboard Builder và gỡ liên kết đã công bố của dashboard đó. |
+| `dashboard_publish` | Thay đổi | `slug`, `menuSlot` | Yêu cầu quyền quản trị. Gắn dashboard vào một vị trí menu dùng chung. Truyền `menuSlot: null` để hủy công bố. |
+
+## Quy tắc, kênh và chính sách cảnh báo
+
+Các thao tác thay đổi yêu cầu vai trò `ops` hoặc `admin`. Với quy tắc dựa trên truy vấn, dùng Influx SQL trả về thời gian và giá trị số, đặt chu kỳ đánh giá và cả hai ngưỡng.
+
+| Công cụ | Thao tác | Tham số | Chức năng |
+| --- | --- | --- | --- |
+| `alert_rule_list` | Đọc | — | Liệt kê quy tắc ngưỡng cảnh báo. |
+| `alert_rule_get` | Đọc | `id` | Đọc quy tắc ngưỡng theo mã định danh. |
+| `alert_rule_create` | Thay đổi | `input` | Tạo quy tắc ngưỡng. Có thể đặt `enabled: false` để tạo ở trạng thái tắt. |
+| `alert_rule_update` | Thay đổi | `id`, `input` | Thay thế cấu hình quy tắc. Gửi toàn bộ `input` và truyền mã quy tắc riêng qua `id`. |
+| `alert_rule_delete` | Thay đổi | `id` | Xóa quy tắc ngưỡng theo mã định danh. |
+| `alert_channel_list` | Đọc | — | Liệt kê các kênh nhận thông báo. |
+| `alert_channel_get` | Đọc | `id` | Đọc cấu hình một kênh thông báo. |
+| `alert_channel_create` | Thay đổi | `input` | Tạo kênh email, SMS, Telegram hoặc webhook với cấu hình đích tương ứng. |
+| `alert_channel_update` | Thay đổi | `id`, `input` | Thay thế toàn bộ cấu hình của một kênh thông báo. |
+| `alert_channel_delete` | Thay đổi | `id` | Xóa kênh thông báo theo mã định danh. |
+| `alert_policy_list` | Đọc | — | Liệt kê các chính sách định tuyến thông báo. |
+| `alert_policy_get` | Đọc | `id` | Đọc điều kiện và kênh đích của một chính sách. |
+| `alert_policy_create` | Thay đổi | `input` | Tạo chính sách chuyển cảnh báo phù hợp đến một kênh đã có. |
+| `alert_policy_update` | Thay đổi | `id`, `input` | Thay thế toàn bộ cấu hình chính sách, gồm điều kiện khớp và kênh đích. |
+| `alert_policy_delete` | Thay đổi | `id` | Xóa chính sách định tuyến theo mã định danh. |
+
+## Sự kiện cảnh báo và nhật ký thông báo
+
+Thay đổi trạng thái sự kiện và gửi email thử yêu cầu vai trò `ops` hoặc `admin`.
+
+| Công cụ | Thao tác | Tham số | Chức năng |
+| --- | --- | --- | --- |
+| `alert_list` | Đọc | `environmentId`?, `state`?, `severity`?, `limit`?, `offset`? | Liệt kê sự kiện cảnh báo, có thể lọc theo môi trường, trạng thái hoặc mức độ. |
+| `alert_get` | Đọc | `id` | Đọc chi tiết sự kiện cảnh báo và lịch sử thay đổi trạng thái. |
+| `alert_action` | Thay đổi | `id`, `action`, `message`? | Xác nhận, xử lý xong, tạm chặn hoặc bỏ tạm chặn sự kiện bằng `ack`, `resolve`, `suppress` hoặc `unsuppress`. |
+| `alert_notifications` | Đọc | `id` | Xem các lần gửi thông báo của một sự kiện cảnh báo. |
+| `alert_deliveries` | Đọc | `from`?, `to`?, `cursor`?, `limit`?, `status`?, `channel`?, `search`? | Tra cứu nhật ký gửi theo thời gian, trạng thái, loại kênh hoặc từ khóa. Dùng `cursor` để phân trang. |
+| `alert_send_test` | Thay đổi | `template`?, `to`, `subject`, `message` | Gửi email thử tới địa chỉ chỉ định. Yêu cầu này có thể gửi thư thật qua cấu hình email đang dùng. |
+
+## Kiểm tra mức độ sẵn sàng
+
+Tạo, sửa, xóa, kích hoạt tác vụ và nạp lại lịch yêu cầu vai trò `ops` hoặc `admin`.
+
+| Công cụ | Thao tác | Tham số | Chức năng |
+| --- | --- | --- | --- |
+| `checker_list` | Đọc | — | Liệt kê các tác vụ kiểm tra mức độ sẵn sàng. |
+| `checker_get` | Đọc | `id` | Đọc cấu hình một tác vụ kiểm tra. |
+| `checker_create` | Thay đổi | `input` | Tạo tác vụ từ `input` gồm mã, tên, trạng thái bật và cấu hình lịch hoặc đối tượng kiểm tra. |
+| `checker_update` | Thay đổi | `id`, `input` | Thay thế toàn bộ cấu hình tác vụ kiểm tra theo mã định danh. |
+| `checker_delete` | Thay đổi | `id` | Xóa tác vụ kiểm tra. |
+| `checker_action` | Thay đổi | `id`, `action` | Bật, tắt hoặc chạy ngay một tác vụ bằng `enable`, `disable` hoặc `run`. |
+| `checker_runs` | Đọc | `id`, `limit`? | Liệt kê các lần chạy gần đây của một tác vụ. |
+| `checker_scheduler` | Đọc | — | Xem trạng thái bộ lập lịch kiểm tra. |
+| `checker_reload` | Thay đổi | — | Yêu cầu bộ lập lịch nạp lại cấu hình. |
+
+## Kiểm tra tổng hợp
+
+Thay đổi cấu hình, chạy ngay và đọc bản thiết kế yêu cầu vai trò `ops` hoặc `admin`.
+
+| Công cụ | Thao tác | Tham số | Chức năng |
+| --- | --- | --- | --- |
+| `synthetic_list` | Đọc | — | Liệt kê bộ kịch bản kiểm tra tổng hợp. |
+| `synthetic_get` | Đọc | `id` | Đọc chi tiết một bộ kịch bản theo mã định danh. |
+| `synthetic_flow` | Đọc | `id` | Xem các bước của kịch bản và điều kiện kiểm tra đã cấu hình. |
+| `synthetic_design` | Đọc | `id` | Đọc cấu hình để chỉnh sửa trong Builder. Kết quả có thể chứa biến nhạy cảm. Cần vai trò `ops` hoặc `admin`. |
+| `synthetic_import` | Thay đổi | `input` | Nhập bộ kịch bản từ JSON có `code`, `name`, `collection` và `environment` tùy chọn. |
+| `synthetic_create` | Thay đổi | `input` | Tạo bộ kịch bản từ các bước, biến và thiết lập trong cấu hình Builder. |
+| `synthetic_update` | Thay đổi | `id`, `input` | Lưu lại cấu hình thiết kế đầy đủ của một bộ kịch bản. |
+| `synthetic_schedule` | Thay đổi | `id`, `enabled`, `scheduleCron`?, `intervalSeconds`? | Cập nhật trạng thái bật và lịch chạy bằng biểu thức cron hoặc khoảng thời gian. |
+| `synthetic_run` | Thay đổi | `id` | Chạy ngay bộ kịch bản. Bộ chạy sẽ gửi yêu cầu đến các điểm cuối đã cấu hình. |
+| `synthetic_runs` | Đọc | `id`, `limit`? | Liệt kê các lần chạy gần đây của bộ kịch bản. |
+| `synthetic_run_detail` | Đọc | `id`, `generatedAt` | Đọc kết quả từng bước của một lần chạy theo `generatedAt` lấy từ `synthetic_runs`. |
+| `synthetic_delete` | Thay đổi | `id` | Xóa bộ kịch bản theo mã định danh. |
+
+## Agent thu thập và probe
+
+`agent_update` và `agent_batch` yêu cầu vai trò `maker`, `ops` hoặc `admin`.
+
+| Công cụ | Thao tác | Tham số | Chức năng |
+| --- | --- | --- | --- |
+| `agent_fleet` | Đọc | `range`?, `from`?, `to`? | Đọc chỉ số tổng hợp của hệ thống agent theo khoảng thời gian có sẵn hoặc mốc `from` và `to`. |
+| `agent_list` | Đọc | — | Liệt kê các agent đã đăng ký và tóm tắt probe. |
+| `agent_get` | Đọc | `id` | Đọc danh sách probe đã lưu và cấu hình được tạo cho một agent. |
+| `agent_defaults` | Đọc | `id` | Đọc bộ probe mặc định áp dụng cho agent. |
+| `agent_update` | Thay đổi | `id`, `probes` | Thay thế toàn bộ danh sách probe của một agent. Gửi cả các probe cần giữ lại. |
+| `agent_batch` | Thay đổi | `configs`, `matchBy`?, `dryRun`? | Kiểm tra hoặc thay thế cấu hình probe hàng loạt theo IP, mã agent hoặc tên máy chủ. `dryRun` mặc định là `true`. |
+| `agent_delete` | Thay đổi | `id` | Yêu cầu quyền quản trị. Xóa agent khỏi danh sách đăng ký. Agent còn chạy có thể đăng ký lại khi đồng bộ. |
+
+## Tổng quan và sơ đồ phụ thuộc
+
+| Công cụ | Thao tác | Tham số | Chức năng |
+| --- | --- | --- | --- |
+| `overview_get` | Đọc | — | Đọc dữ liệu tổng quan mẫu do API cung cấp. |
+| `database_get` | Đọc | — | Đọc định nghĩa dashboard giám sát cơ sở dữ liệu tích hợp sẵn. |
+| `topology_get` | Đọc | `env`? | Đọc sơ đồ dịch vụ từ dữ liệu hiện tại, có thể lọc theo `env`. |
+| `flow_get` | Đọc | `id` | Đọc luồng tích hợp sẵn theo `id` hoặc dùng `topology` để xem sơ đồ hiện tại. |
+
+## Tệp và bí danh tải xuống
+
+Tải lên, sửa, xóa tệp yêu cầu vai trò `ops` hoặc `admin`. Người có liên kết tải xuống có thể truy cập tệp.
+
+| Công cụ | Thao tác | Tham số | Chức năng |
+| --- | --- | --- | --- |
+| `file_list` | Đọc | — | Liệt kê tệp đã tải lên cùng mã định danh và bí danh. Dùng `/api/files/download/{id}` để tải nội dung. |
+| `file_upload` | Thay đổi | `filename`, `content`, `encoding`?, `alias`?, `description`? | Tải tệp lên bằng nội dung `utf8` hoặc `base64`. Dùng lại bí danh có thể đổi tệp đích của liên kết tải xuống. |
+| `file_update` | Thay đổi | `id`, `alias`?, `description`?, `replaceAliasFrom`? | Sửa mô tả hoặc bí danh. Dùng `replaceAliasFrom` khi cần chuyển bí danh từ một tệp đã xác định. |
+| `file_delete` | Thay đổi | `id` | Xóa tệp đã tải lên theo mã định danh. |
+
+## Tài khoản và nhật ký kiểm toán
+
+Các công cụ `user_*` yêu cầu vai trò `admin`. Để gọi `audit_list`, tài khoản cần vai trò `admin` hoặc quyền dashboard `audit`. Quản trị viên cấp, đổi hạn và thu hồi khóa API từ **MCP API Keys** trên dashboard.
+
+| Công cụ | Thao tác | Tham số | Chức năng |
+| --- | --- | --- | --- |
+| `user_list` | Đọc | — | Liệt kê tài khoản, vai trò, quyền truy cập dashboard và trạng thái vô hiệu hóa. |
+| `user_create` | Thay đổi | `name`?, `role`?, `allowedDashboards`?, `password`?, `email`, `username`? | Tạo tài khoản dashboard. Máy chủ tạo mật khẩu tạm thời nếu bỏ trống `password`. |
+| `user_update` | Thay đổi | `id`, `name`?, `role`?, `allowedDashboards`?, `password`?, `disabled`? | Cập nhật tên, vai trò, quyền dashboard, mật khẩu hoặc trạng thái vô hiệu hóa của một tài khoản. |
+| `audit_list` | Đọc | `from`?, `to`?, `cursor`?, `limit`?, `actor`?, `action`?, `entityType`?, `entityId`?, `apiKeyId`?, `outcome`? | Đọc nhật ký thay đổi theo thời gian, người thực hiện, khóa API, thao tác, đối tượng hoặc kết quả. Dùng `cursor` để phân trang. |

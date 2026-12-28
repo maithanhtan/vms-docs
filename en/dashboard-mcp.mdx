@@ -29,13 +29,9 @@ Ask the client to call `whoami` to confirm the account and role, then `dashboard
 
 ## Validate queries and manage dashboards and alerts
 
-| Task | MCP tools |
-| --- | --- |
-| View schemas and dashboard templates | Use `dashboard_schema`, `dashboard_templates`, and `metrics_schema`. |
-| Validate queries | Use `metrics_query` to run a read-only query against InfluxDB, PostgreSQL, or an allowed PostgREST path. Set a time window such as `{"range":"1h"}` and inspect the returned columns and sample rows. |
-| Preview and create a dashboard | Use `dashboard_test_panel` to run the queries for a draft panel. Review each query result, check the full configuration with `dashboard_validate`, then save with `dashboard_create`. |
-| Edit or delete a dashboard | Retrieve the slug, panel IDs, and `updatedAt` with `dashboard_get`. When using `dashboard_patch`, pass `expectedUpdatedAt` to detect concurrent edits. Use `dashboard_delete` to delete a dashboard permanently by slug. |
-| Configure alerts | Use `alert_rule_create` with `enabled: false` to create a disabled rule. Review the query, thresholds, and notification configuration before enabling it. Changing alert configuration requires the `ops` or `admin` role. |
+Use `metrics_query` to inspect columns and sample data. Run `dashboard_test_panel` to preview each panel query before saving the dashboard.
+
+See the [75-tool VMS MCP reference](/en/dashboard-mcp-tools) for each tool's behavior, parameters, and access requirements.
 
 ## Troubleshoot the connection
 

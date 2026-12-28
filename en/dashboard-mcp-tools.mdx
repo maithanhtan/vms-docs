@@ -1,0 +1,151 @@
+---
+title: 'VMS MCP tool reference'
+description: 'Look up the behavior, parameters, and access requirements of each VMS MCP tool.'
+---
+
+VMS MCP exposes **75 tools** at `/api/mcp`. Claude Code and Codex use the same catalog. Access depends on the VMS account associated with the API key. Use `whoami` to confirm the account and `tools/list` to retrieve the current input schemas.
+
+[Connect Claude Code and Codex](/en/dashboard-mcp)
+
+In the tables, `?` marks an optional parameter. **Read** includes lookups, validation, and previews. **Change** includes updating configuration, deleting data, and triggering an operation.
+
+## Identity and permissions
+
+| Tool | Action | Parameters | Behavior |
+| --- | --- | --- | --- |
+| `whoami` | Read | — | Return the current account, role, dashboard permissions, and API key ID. |
+
+## Dashboards and queries
+
+Dashboard owners and administrators can edit or delete dashboards. Pass `expectedUpdatedAt` from the latest `dashboard_get` to `dashboard_update` or `dashboard_patch` to detect concurrent edits.
+
+| Tool | Action | Parameters | Behavior |
+| --- | --- | --- | --- |
+| `dashboard_schema` | Read | `full`? | Read panel types, field mappings, data sources, and menu slots. Use `full: true` for the complete configuration schema. |
+| `dashboard_templates` | Read | `id`? | List built-in templates or retrieve a template configuration by `id`. |
+| `dashboard_list` | Read | `scope`? | List the account's Builder dashboards. Administrators can use `scope: "all"` to list dashboards across owners. |
+| `dashboard_get` | Read | `slug`, `view`?, `panelId`? | Read a dashboard by `slug`. Request the full configuration, a summary, or one panel using `panelId`. |
+| `dashboard_validate` | Read | `config` | Validate a complete configuration. Return the panel count or validation errors with field paths. |
+| `metrics_schema` | Read | — | List live InfluxDB measurements, tags, and fields. |
+| `metrics_query` | Read | `query`, `source`?, `window`?, `timeZone`?, `maxRows`? | Run one read-only query against InfluxDB, PostgreSQL, or an allowed PostgREST path. Return columns, sample rows, and series when available. |
+| `dashboard_test_panel` | Read | `panel`, `window`?, `timeZone`?, `maxRows`? | Preview the queries for a draft panel. Return the result or error for each query. |
+| `dashboard_create` | Change | `title`, `templateId`?, `config`? | Create a blank dashboard, build it from `templateId`, or supply `config`. Return its slug and panel IDs. |
+| `dashboard_update` | Change | `slug`, `title`?, `config`, `expectedUpdatedAt`? | Replace an entire dashboard configuration and optionally rename the dashboard in the same request. |
+| `dashboard_patch` | Change | `slug`, `title`?, `settings`?, `upsertPanels`?, `removePanelIds`?, `expectedUpdatedAt`? | Rename a dashboard, update its settings, or add, replace, or remove individual panels by ID. |
+| `dashboard_delete` | Change | `slug` | Permanently delete a Builder dashboard and remove its publication. |
+| `dashboard_publish` | Change | `slug`, `menuSlot` | Requires an administrator. Assign a dashboard to a global menu slot. Pass `menuSlot: null` to unpublish it. |
+
+## Alert rules, channels, and policies
+
+Changes require `ops` or `admin`. For query-based rules, use an Influx SQL query that returns time and a numeric value, and set the evaluation interval and both thresholds.
+
+| Tool | Action | Parameters | Behavior |
+| --- | --- | --- | --- |
+| `alert_rule_list` | Read | — | List alert threshold rules. |
+| `alert_rule_get` | Read | `id` | Read one threshold rule by ID. |
+| `alert_rule_create` | Change | `input` | Create a threshold rule. Set `enabled: false` to create it in a disabled state. |
+| `alert_rule_update` | Change | `id`, `input` | Replace a rule configuration. Supply the complete `input` and pass the rule ID separately as `id`. |
+| `alert_rule_delete` | Change | `id` | Delete a threshold rule by ID. |
+| `alert_channel_list` | Read | — | List notification channels. |
+| `alert_channel_get` | Read | `id` | Read one notification channel configuration. |
+| `alert_channel_create` | Change | `input` | Create an email, SMS, Telegram, or webhook channel with its destination configuration. |
+| `alert_channel_update` | Change | `id`, `input` | Replace a notification channel's full configuration. |
+| `alert_channel_delete` | Change | `id` | Delete a notification channel by ID. |
+| `alert_policy_list` | Read | — | List notification routing policies. |
+| `alert_policy_get` | Read | `id` | Read a policy's match conditions and destination channel. |
+| `alert_policy_create` | Change | `input` | Create a policy that routes matching alerts to an existing channel. |
+| `alert_policy_update` | Change | `id`, `input` | Replace the full policy, including its match conditions and destination channel. |
+| `alert_policy_delete` | Change | `id` | Delete a routing policy by ID. |
+
+## Alert incidents and delivery history
+
+Incident actions and test email require `ops` or `admin`.
+
+| Tool | Action | Parameters | Behavior |
+| --- | --- | --- | --- |
+| `alert_list` | Read | `environmentId`?, `state`?, `severity`?, `limit`?, `offset`? | List alert incidents and optionally filter by environment, state, or severity. |
+| `alert_get` | Read | `id` | Read an alert incident and its event history. |
+| `alert_action` | Change | `id`, `action`, `message`? | Acknowledge, resolve, suppress, or unsuppress an incident using `ack`, `resolve`, `suppress`, or `unsuppress`. |
+| `alert_notifications` | Read | `id` | Read the notification attempts for one incident. |
+| `alert_deliveries` | Read | `from`?, `to`?, `cursor`?, `limit`?, `status`?, `channel`?, `search`? | Search delivery history by time, status, channel type, or search term. Use `cursor` for pagination. |
+| `alert_send_test` | Change | `template`?, `to`, `subject`, `message` | Send a test email to the specified recipient through the active email configuration. This can deliver a real message. |
+
+## Readiness checker
+
+Creating, editing, deleting, or triggering checks and reloading the scheduler require `ops` or `admin`.
+
+| Tool | Action | Parameters | Behavior |
+| --- | --- | --- | --- |
+| `checker_list` | Read | — | List readiness checks. |
+| `checker_get` | Read | `id` | Read one readiness job configuration. |
+| `checker_create` | Change | `input` | Create a readiness job from an `input` with its code, name, enabled state, and schedule or target configuration. |
+| `checker_update` | Change | `id`, `input` | Replace the full configuration of a readiness job by ID. |
+| `checker_delete` | Change | `id` | Delete a readiness job. |
+| `checker_action` | Change | `id`, `action` | Enable, disable, or run a readiness job now using `enable`, `disable`, or `run`. |
+| `checker_runs` | Read | `id`, `limit`? | List recent runs of a readiness job. |
+| `checker_scheduler` | Read | — | Read the readiness scheduler status. |
+| `checker_reload` | Change | — | Reload the readiness scheduler configuration. |
+
+## Synthetic monitoring
+
+Configuration changes, immediate runs, and reading editable designs require `ops` or `admin`.
+
+| Tool | Action | Parameters | Behavior |
+| --- | --- | --- | --- |
+| `synthetic_list` | Read | — | List synthetic monitoring collections. |
+| `synthetic_get` | Read | `id` | Read one collection by ID. |
+| `synthetic_flow` | Read | `id` | Inspect the collection's steps and configured checks. |
+| `synthetic_design` | Read | `id` | Retrieve the editable Builder design, which can contain sensitive variables. Requires `ops` or `admin`. |
+| `synthetic_import` | Change | `input` | Import a JSON collection envelope with `code`, `name`, `collection`, and optional `environment`. |
+| `synthetic_create` | Change | `input` | Create a collection from Builder steps, variables, and settings. |
+| `synthetic_update` | Change | `id`, `input` | Save the complete Builder design of an existing collection. |
+| `synthetic_schedule` | Change | `id`, `enabled`, `scheduleCron`?, `intervalSeconds`? | Update the enabled state and set a cron schedule or run interval. |
+| `synthetic_run` | Change | `id` | Run a collection immediately. The runner calls the configured endpoints. |
+| `synthetic_runs` | Read | `id`, `limit`? | List recent runs for a collection. |
+| `synthetic_run_detail` | Read | `id`, `generatedAt` | Read step results for a run identified by `generatedAt` from `synthetic_runs`. |
+| `synthetic_delete` | Change | `id` | Delete a collection by ID. |
+
+## Agent collectors and probes
+
+`agent_update` and `agent_batch` require `maker`, `ops`, or `admin`.
+
+| Tool | Action | Parameters | Behavior |
+| --- | --- | --- | --- |
+| `agent_fleet` | Read | `range`?, `from`?, `to`? | Read fleet metrics over a preset or explicit `from` and `to` time window. |
+| `agent_list` | Read | — | List registered agents and probe summaries. |
+| `agent_get` | Read | `id` | Read the stored probes and assembled configuration for one agent. |
+| `agent_defaults` | Read | `id` | Read the default probe set for an agent. |
+| `agent_update` | Change | `id`, `probes` | Replace an agent's complete probe list. Include any probes that should remain active. |
+| `agent_batch` | Change | `configs`, `matchBy`?, `dryRun`? | Validate or replace probe sets in bulk by IP, agent key, or hostname. `dryRun` defaults to `true`. |
+| `agent_delete` | Change | `id` | Requires an administrator. Remove an agent from the registry. A running agent can re-register on its next sync. |
+
+## Overview and topology
+
+| Tool | Action | Parameters | Behavior |
+| --- | --- | --- | --- |
+| `overview_get` | Read | — | Read the sample overview snapshot served by the API. |
+| `database_get` | Read | — | Read the built-in database monitoring dashboard definition. |
+| `topology_get` | Read | `env`? | Read live service topology, optionally filtered by `env`. |
+| `flow_get` | Read | `id` | Read a built-in flow by `id`, or use `topology` to read the live graph. |
+
+## Files and download aliases
+
+Uploading, editing, and deleting files require `ops` or `admin`. Anyone with the download URL can access the file.
+
+| Tool | Action | Parameters | Behavior |
+| --- | --- | --- | --- |
+| `file_list` | Read | — | List uploaded files with IDs and aliases. Use `/api/files/download/{id}` to retrieve the file contents. |
+| `file_upload` | Change | `filename`, `content`, `encoding`?, `alias`?, `description`? | Upload a file with `utf8` or `base64` content. Reusing an alias can change the file served by the download link. |
+| `file_update` | Change | `id`, `alias`?, `description`?, `replaceAliasFrom`? | Edit a description or alias. Use `replaceAliasFrom` to transfer an alias from a specific existing file. |
+| `file_delete` | Change | `id` | Delete an uploaded file by ID. |
+
+## User accounts and audit log
+
+The `user_*` tools require `admin`. Calling `audit_list` requires `admin` or access to the `audit` dashboard. Administrators issue, update, and revoke API keys from **MCP API Keys** in VMS Dashboard.
+
+| Tool | Action | Parameters | Behavior |
+| --- | --- | --- | --- |
+| `user_list` | Read | — | List users, roles, dashboard access, and disabled status. |
+| `user_create` | Change | `name`?, `role`?, `allowedDashboards`?, `password`?, `email`, `username`? | Create a dashboard account. The server generates a temporary password when `password` is omitted. |
+| `user_update` | Change | `id`, `name`?, `role`?, `allowedDashboards`?, `password`?, `disabled`? | Update an account's name, role, dashboard access, password, or disabled status. |
+| `audit_list` | Read | `from`?, `to`?, `cursor`?, `limit`?, `actor`?, `action`?, `entityType`?, `entityId`?, `apiKeyId`?, `outcome`? | Read change history by time, actor, API key, action, entity, or outcome. Use `cursor` for pagination. |
