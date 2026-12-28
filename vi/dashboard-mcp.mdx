@@ -1,35 +1,35 @@
 ---
-title: 'VMS MCP cho Claude Code và Codex'
-description: 'Tạo API key có hạn dùng, kết nối client, xem trước query và quản lý dashboard, alert qua MCP.'
+title: 'Kết nối Claude Code và Codex với VMS MCP'
+description: 'Hướng dẫn cấp khóa API, kết nối qua MCP, kiểm tra truy vấn và quản lý dashboard, cảnh báo trong VMS.'
 ---
 
-VMS Dashboard cung cấp endpoint MCP Streamable HTTP tại `/api/mcp`. Claude Code và Codex có thể đọc dữ liệu giám sát, chạy thử query, quản lý dashboard và alert theo quyền của tài khoản VMS gắn với API key.
+VMS Dashboard cung cấp điểm cuối MCP tại `/api/mcp` qua Streamable HTTP. Claude Code và Codex sử dụng quyền của tài khoản VMS gắn với khóa API để truy vấn dữ liệu giám sát, quản lý dashboard và cấu hình cảnh báo.
 
-## Tạo và quản lý API key
+## Cấp và quản lý khóa API
 
-1. Đăng nhập VMS bằng tài khoản admin và mở **Security → MCP API Keys** (`/dashboards/api-keys`).
-2. Chọn **Create key**, đặt tên như `Codex Dev`, chọn tài khoản mà client sẽ dùng và đặt hạn theo giờ địa phương. Chọn tài khoản có quyền vừa đủ cho công việc.
-3. Sao chép key khi nó xuất hiện và lưu vào kho quản lý bí mật. VMS chỉ hiển thị key một lần. Dùng một key riêng cho mỗi client để có thể thay hoặc thu hồi từng key.
+1. Đăng nhập VMS bằng tài khoản quản trị và mở **Security → MCP API Keys** (`/dashboards/api-keys`).
+2. Chọn **Create key**. Đặt tên cho khóa, chẳng hạn `Codex Dev`, chọn tài khoản VMS mà ứng dụng sẽ sử dụng và đặt thời điểm hết hạn theo giờ địa phương. Cấp cho tài khoản quyền tối thiểu cần thiết.
+3. Sao chép giá trị khóa API ngay sau khi tạo và lưu vào hệ thống quản lý bí mật. VMS chỉ hiển thị giá trị này một lần. Cấp khóa riêng cho từng ứng dụng để có thể thay thế hoặc thu hồi độc lập.
 
-| Thao tác | Tác dụng |
+| Thao tác | Mô tả |
 | --- | --- |
-| **Edit expiry** | Đổi hạn của key còn hiệu lực và chưa bị thu hồi. |
-| **Revoke** | Chặn các yêu cầu tiếp theo dùng key đó. Để thay key, tạo key mới, cập nhật client, kiểm tra `whoami`, rồi thu hồi key cũ. |
-| **Audit** | Mở nhật ký thay đổi đã lọc theo ID của key. Nhật ký ghi việc tạo key, đổi hạn, thu hồi và các thay đổi có audit được thực hiện bằng key. Xem **Last used** để kiểm tra lần dùng gần nhất. |
+| **Edit expiry** | Thay đổi thời điểm hết hạn của khóa còn hiệu lực. |
+| **Revoke** | Thu hồi quyền truy cập của khóa đối với các yêu cầu tiếp theo. Để thay khóa, hãy cấp khóa mới, cập nhật cấu hình ứng dụng, xác nhận bằng `whoami` rồi thu hồi khóa cũ. |
+| **Audit** | Xem lịch sử cấp khóa, thay đổi thời hạn, thu hồi và các thao tác được ghi vào nhật ký kiểm toán của khóa. Cột **Last used** hiển thị thời điểm sử dụng gần nhất. |
 
-VMS kiểm tra quyền và trạng thái hiện tại của tài khoản, hạn dùng và trạng thái thu hồi của key trên mỗi yêu cầu. Tạo key mới khi key hết hạn.
+VMS kiểm tra trạng thái và quyền hiện tại của tài khoản, cũng như hiệu lực của khóa, trên mỗi yêu cầu. Khi khóa hết hạn, hãy cấp khóa mới.
 
 ## Kết nối Claude Code hoặc Codex
 
-Mở **Connect Claude or Codex** trên trang quản lý key để sao chép lệnh có sẵn URL máy chủ. Các ví dụ dưới đây dùng `https://vms.example.com/api/mcp`. Thay URL bằng endpoint của môi trường cần kết nối.
+Chọn **Connect Claude or Codex** trên trang quản lý khóa API để sao chép lệnh đã điền địa chỉ máy chủ. Khi dùng các lệnh mẫu dưới đây, hãy thay `https://vms.example.com/api/mcp` bằng địa chỉ MCP của môi trường cần kết nối.
 
-Nếu dashboard dev được truy cập qua SSH, mở tunnel cục bộ. Ví dụ giả định dashboard lắng nghe cổng `31080` trên máy chủ SSH. Thay tài khoản SSH, máy chủ và cổng theo môi trường. Giữ tunnel chạy và đặt URL của client thành `http://127.0.0.1:43180/api/mcp`.
+Nếu môi trường phát triển yêu cầu truy cập qua SSH, hãy mở đường hầm để chuyển tiếp kết nối từ máy cục bộ. Ví dụ sau chuyển tiếp cổng cục bộ đến cổng `31080` trên máy chủ SSH. Điều chỉnh tài khoản, máy chủ và cổng theo môi trường thực tế. Duy trì kết nối SSH trong khi sử dụng `http://127.0.0.1:43180/api/mcp`.
 
 ```bash
 ssh -N -L 127.0.0.1:43180:127.0.0.1:31080 ops@dev-host.example.com
 ```
 
-Nạp key vào biến `VMS_API_KEY` trong môi trường khởi chạy client. Chạy lệnh tương ứng rồi khởi động lại client từ môi trường đó. Nếu mỗi client dùng key riêng, nạp đúng key vào môi trường khởi chạy của từng client.
+Đặt biến môi trường `VMS_API_KEY` thành giá trị khóa dành cho ứng dụng cần kết nối. Chạy lệnh đăng ký tương ứng, sau đó khởi động lại ứng dụng từ môi trường đã đặt biến.
 
 ### Claude Code
 
@@ -38,7 +38,7 @@ claude mcp add --transport http vms 'https://vms.example.com/api/mcp' \
   --header 'Authorization: Bearer ${VMS_API_KEY}'
 ```
 
-Giữ dấu nháy đơn quanh header để Claude Code nhận tham chiếu tới biến môi trường. Chạy lệnh trong project dùng Claude Code, rồi kiểm tra `/mcp` trong phiên làm việc. [Tài liệu MCP của Claude Code](https://code.claude.com/docs/en/mcp)
+Giữ dấu nháy đơn quanh giá trị của `--header` để Claude Code lưu tham chiếu đến biến môi trường. Chạy lệnh từ thư mục dự án, sau đó dùng `/mcp` trong Claude Code để kiểm tra máy chủ đã đăng ký. [Tài liệu MCP của Claude Code](https://code.claude.com/docs/en/mcp)
 
 ### Codex
 
@@ -48,35 +48,35 @@ codex mcp add vms --url 'https://vms.example.com/api/mcp' \
 codex mcp list
 ```
 
-Kiểm tra `vms` trong danh sách và trong `/mcp` sau khi mở Codex. [Tài liệu MCP của Codex](https://developers.openai.com/codex/mcp/)
+Xác nhận máy chủ `vms` có trong danh sách. Sau khi khởi động Codex, dùng `/mcp` để kiểm tra kết nối. [Tài liệu MCP của Codex](https://developers.openai.com/codex/mcp/)
 
 ## Kiểm tra kết nối
 
-Nhập yêu cầu sau vào một trong hai client.
+Sử dụng yêu cầu sau trong Claude Code hoặc Codex.
 
-> Dùng VMS MCP để gọi `whoami` và `dashboard_list`. Hiển thị tài khoản VMS, role và danh sách dashboard Builder có thể truy cập. Giữ thao tác ở chế độ chỉ đọc.
+> Dùng VMS MCP để gọi `whoami` và `dashboard_list`. Hiển thị tài khoản VMS, vai trò và danh sách dashboard có thể truy cập trong Dashboard Builder. Chỉ thực hiện thao tác đọc.
 
-`whoami` trả về tài khoản và role của key. `dashboard_list` mặc định liệt kê dashboard Builder của tài khoản đó. Admin có thể dùng `scope=all`. Tài khoản mới có thể trả về danh sách rỗng.
+`whoami` xác nhận tài khoản và vai trò tương ứng với khóa. Theo mặc định, `dashboard_list` chỉ liệt kê các dashboard do tài khoản đó sở hữu trong Dashboard Builder. Quản trị viên có thể dùng `scope=all` để xem dashboard của mọi tài khoản. Danh sách có thể trống đối với tài khoản mới.
 
-## Thử query, tạo dashboard và quản lý alert
+## Kiểm tra truy vấn, quản lý dashboard và cảnh báo
 
-| Việc cần làm | MCP tools |
+| Tác vụ | Công cụ MCP |
 | --- | --- |
-| Xem schema và template | Dùng `dashboard_schema`, `dashboard_templates` và `metrics_schema`. |
-| Chạy thử query | `metrics_query` chạy query chỉ đọc trên InfluxDB, PostgreSQL hoặc đường dẫn PostgREST được phép. Chọn khoảng thời gian như `{"range":"1h"}` và kiểm tra cột cùng các dòng mẫu trả về. |
-| Xem trước và tạo dashboard | `dashboard_test_panel` chạy các query của panel nháp. Xem kết quả từng query trước khi lưu. Dùng `dashboard_validate` để kiểm tra cấu hình đầy đủ và `dashboard_create` để lưu. |
-| Sửa hoặc xóa dashboard | Dùng `dashboard_get` để lấy slug, ID các panel và `updatedAt`. Dùng `dashboard_patch` để sửa từng phần và truyền `expectedUpdatedAt` để phát hiện thay đổi đồng thời. `dashboard_delete` xóa vĩnh viễn dashboard Builder theo slug. |
-| Cấu hình alert | Dùng `alert_rule_create` với `enabled: false` để tạo rule ban đầu, rồi xem lại query, ngưỡng và cấu hình thông báo trước khi bật. Thay đổi cấu hình alert cần quyền `ops` hoặc `admin`. |
+| Xem lược đồ và mẫu dashboard | Dùng `dashboard_schema`, `dashboard_templates` và `metrics_schema`. |
+| Kiểm tra truy vấn | Dùng `metrics_query` để thực hiện truy vấn chỉ đọc trên InfluxDB, PostgreSQL hoặc đường dẫn PostgREST được phép. Chọn khoảng thời gian, chẳng hạn `{"range":"1h"}`, rồi kiểm tra các cột và dòng dữ liệu mẫu. |
+| Xem trước và tạo dashboard | Dùng `dashboard_test_panel` để chạy truy vấn của thành phần đang soạn. Kiểm tra kết quả từng truy vấn, dùng `dashboard_validate` để kiểm tra toàn bộ cấu hình rồi lưu bằng `dashboard_create`. |
+| Chỉnh sửa hoặc xóa dashboard | Dùng `dashboard_get` để lấy slug, mã định danh của các thành phần và `updatedAt`. Khi cập nhật bằng `dashboard_patch`, truyền `expectedUpdatedAt` để phát hiện chỉnh sửa đồng thời. Dùng `dashboard_delete` để xóa vĩnh viễn dashboard theo slug. |
+| Cấu hình cảnh báo | Dùng `alert_rule_create` với `enabled: false` để tạo quy tắc ở trạng thái tắt. Kiểm tra truy vấn, ngưỡng và cấu hình thông báo trước khi bật. Thay đổi cấu hình cảnh báo cần vai trò `ops` hoặc `admin`. |
 
-Ví dụ yêu cầu sau khi kết nối.
+Ví dụ yêu cầu tạo dashboard sau khi kết nối thành công.
 
-> Xem schema metric và chạy thử query CPU trong một giờ gần nhất. Cho xem các cột và vài dòng mẫu. Tạo và xem trước một panel chuỗi thời gian và một panel giá trị hiện tại. Lưu dashboard tên CPU overview khi cả hai panel xem trước thành công và trả về link.
+> Kiểm tra lược đồ dữ liệu và thử truy vấn mức sử dụng CPU trong một giờ gần nhất. Hiển thị các cột và một số dòng dữ liệu mẫu. Xem trước biểu đồ chuỗi thời gian và ô chỉ số hiển thị giá trị hiện tại. Khi cả hai thành phần hiển thị đúng, lưu dashboard có tên CPU overview và trả về liên kết.
 
 ## Xử lý lỗi kết nối
 
 | Hiện tượng | Cách kiểm tra |
 | --- | --- |
-| Kết nối thất bại | Kiểm tra URL kết thúc bằng `/api/mcp` và client dùng HTTP transport. Nếu dùng URL loopback, kiểm tra tunnel SSH còn chạy. |
-| `401` | Kiểm tra `VMS_API_KEY` trong môi trường khởi chạy client, hạn dùng, trạng thái thu hồi của key và trạng thái tài khoản. Yêu cầu MCP cần key kể cả khi trình duyệt đã đăng nhập. |
-| `403` khi gọi tool | Kiểm tra tài khoản và quyền bằng `whoami`. Thao tác trên dashboard hoặc alert có thể cần role khác hoặc quyền truy cập dashboard. |
-| `405` khi mở URL bằng trình duyệt | Endpoint MCP nhận JSON-RPC qua `POST`. Kiểm tra kết nối từ MCP client. |
+| Kết nối thất bại | Xác nhận địa chỉ kết thúc bằng `/api/mcp` và ứng dụng dùng phương thức kết nối HTTP. Nếu truy cập qua địa chỉ cục bộ, kiểm tra đường hầm SSH còn hoạt động. |
+| `401` | Xác nhận ứng dụng nhận được biến `VMS_API_KEY`, khóa còn hiệu lực và tài khoản đang hoạt động. Yêu cầu MCP cần khóa API hợp lệ ngay cả khi đã đăng nhập trên trình duyệt. |
+| `403` khi gọi công cụ | Dùng `whoami` để kiểm tra tài khoản và vai trò hiện tại. Đối chiếu với quyền cần thiết cho thao tác trên dashboard hoặc cấu hình cảnh báo. |
+| `405` khi mở địa chỉ MCP trong trình duyệt | Điểm cuối nhận yêu cầu JSON-RPC qua `POST`. Kiểm tra kết nối từ Claude Code hoặc Codex. |
